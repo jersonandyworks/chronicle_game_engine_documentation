@@ -1,0 +1,86 @@
+### anim.play
+S: Plays an animation state on this entity.
+D: Use the state names from the Animation editor. Asking for the animation already playing does nothing, so calling it every frame is safe.
+P animation: State name.
+U: Walk and idle
+T: Plays walk while A or D is held and idle otherwise.
+G:
+t = event.tick
+a = input.isKeyDown key=KEY_A
+d = input.isKeyDown key=KEY_D
+o = logic.or
+b = flow.branch
+w = anim.play animation=walk
+i = anim.play animation=idle
+t > b
+a.value > o.a
+d.value > o.b
+o.value > b.condition
+b.true > w
+b.false > i
+
+### anim.playOn
+S: Plays an animation state on another entity.
+D: Same as Play Animation, aimed by name.
+P entity: Entity name.
+P animation: State name.
+U: Open a chest
+T: Standing on the trigger plays the chest's open animation.
+G:
+e = event.overlapBegin tag=player
+a = anim.playOn entity=chest animation=open
+e > a
+
+### anim.current
+S: Name of the animation now playing.
+D: Compare it with Text Equals.
+P animation: The state name.
+U: Sound only while attacking
+T: Every half second, if the current animation is attack, play a whoosh.
+G:
+e = event.timer seconds=0.5
+c = anim.current
+q = string.equals b=attack
+b = flow.branch
+a = audio.play sound=whoosh
+e > b
+c.animation > q.a
+q.value > b.condition
+b.true > a
+
+### scene.goTo
+S: Changes to another scene.
+D: With a delay of 0 the change happens at the end of the frame. A longer delay schedules it, and asking again for the same scene does not restart the countdown.
+P scene: Name of the scene.
+P delay: Seconds to wait first.
+U: Level exit
+T: Reaching the flag plays a sound and loads Level2 one second later.
+G:
+e = event.overlapBegin tag=flag
+a = audio.play sound=win
+g = scene.goTo scene=Level2 delay=1
+e > a > g
+
+### scene.cancelGoTo
+S: Cancels a scheduled scene change.
+D: Only a change that is still waiting on its delay can be cancelled.
+U: Stay if you step back
+T: Standing in the doorway for two seconds changes scene. Leaving early cancels it.
+G:
+a = event.overlapBegin tag=doorway
+g = scene.goTo scene=House delay=2
+b = event.overlapEnd tag=doorway
+c = scene.cancelGoTo
+a > g
+b > c
+
+### debug.print
+S: Writes a line to the console.
+D: Appears in the terminal of the running game. The quickest way to see whether a chain fires.
+P message: Text to print.
+U: Check an event fires
+T: Prints a line each time something is touched.
+G:
+e = event.overlapBegin
+p = debug.print message="touched"
+e > p

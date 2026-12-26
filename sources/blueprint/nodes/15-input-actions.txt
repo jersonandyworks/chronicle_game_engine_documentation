@@ -1,0 +1,108 @@
+### event.actionPressed
+S: Starts a chain on the frame an input action is pressed.
+D: An input action is a name such as `jump` with keys, mouse buttons, gamepad buttons, stick directions and an on-screen button bound to it. You make and bind actions in File > Input Actions. The event fires once per press, whichever of the bindings was used.
+D: Use it in place of Key Pressed when the game should also work with a gamepad or on a phone: the graph stays the same and only the bindings change.
+P action: Name of the action. Click the box to pick from the project's actions.
+N: A name that is not in Input Actions never fires. The game prints one warning with the name.
+N: An entity's input events do not fire while the game is paused. Put a pause toggle on the scene Blueprint.
+U: Shoot with the fire action
+T: Pressing whatever is bound to `fire` plays a sound and spawns a burst of sparks at the entity.
+G:
+e = event.actionPressed action=fire
+s = audio.play sound=Shoot
+p = entity.getPosition
+f = fx.spawn effect=Sparks
+e > s > f
+p.value > f.position
+
+### event.actionReleased
+S: Starts a chain on the frame an input action is let go.
+D: Fires once when the last binding holding the action down is released. Pair it with Action Pressed for things that have a start and an end, such as charging a shot.
+P action: Name of the action.
+U: Charge and release
+T: Pressing `fire` remembers the time. Releasing it prints how long the button was held.
+G:
+var pressedAt float 0
+a = event.actionPressed action=fire
+t = time.seconds
+s = var.setFloat:pressedAt
+b = event.actionReleased action=fire
+t2 = time.seconds
+g = var.getFloat:pressedAt
+d = math.subtract
+txt = string.fromFloat
+pr = debug.print
+a > s
+t.seconds > s.value
+b > pr
+t2.seconds > d.a
+g.value > d.b
+d.value > txt.value
+txt.text > pr.message
+
+### event.actionHeld
+S: Runs a chain every frame while an input action is held.
+D: The action counterpart of Key Down. It runs once per frame for as long as any binding of the action is down, and gives the frame time so movement can be made frame rate independent.
+P action: Name of the action.
+P dt: Seconds since the last frame.
+U: Move right while an action is held
+T: While `move_right` is held the entity moves 200 pixels per second to the right.
+G:
+e = event.actionHeld action=move_right
+m = math.multiply a=200
+v = vec.make y=0
+mv = entity.moveBy
+e > mv
+e.dt > m.b
+m.value > v.x
+v.value > mv.delta
+
+### input.isActionHeld
+S: True while an input action is held.
+D: A value node: read it anywhere, for example as the jump input of Platformer Movement. An analog binding such as a trigger or a stick direction counts as held from half way.
+P action: Name of the action.
+P value: True while any binding of the action is down.
+U: Jump with the jump action
+T: Platformer Movement reads its jump from the `jump` action, so space, a gamepad button and an on-screen button all work.
+G:
+t = event.tick
+j = input.isActionHeld action=jump
+m = move.platformer
+t > m
+j.value > m.jump
+
+### input.actionAxis
+S: A direction from four input actions.
+D: Returns a Vector2: x is right minus left and y is down minus up. Keys give -1, 0 or 1. A gamepad stick or the on-screen stick gives the values in between, so a character can walk slowly.
+D: Wire it into Top-Down Movement, Move With Inertia or Grid Movement.
+P left: Action for left.
+P right: Action for right.
+P up: Action for up.
+P down: Action for down.
+P value: The direction. Zero when nothing is held.
+N: Sticks have a dead zone of 0.25, so a stick at rest gives exactly zero.
+U: Top-down movement with actions
+T: The four move actions drive Top-Down Movement. Rebinding a key in Input Actions needs no change here.
+G:
+t = event.tick
+a = input.actionAxis
+m = move.topDown
+t > m
+a.value > m.direction
+
+### input.actionValue
+S: A number from -1 to 1 from two input actions.
+D: Positive minus negative. Use it for one axis only, such as the left and right of a platformer, or the up and down of a ladder.
+P negative: Action that gives -1.
+P positive: Action that gives 1.
+P value: -1 to 1. Analog bindings give the values in between.
+U: Walk with actions
+T: A platformer that walks with `move_left` and `move_right` and jumps with `jump`.
+G:
+t = event.tick
+w = input.actionValue
+j = input.isActionHeld action=jump
+m = move.platformer
+t > m
+w.value > m.move
+j.value > m.jump

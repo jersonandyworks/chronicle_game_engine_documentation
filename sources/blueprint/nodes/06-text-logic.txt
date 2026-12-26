@@ -1,0 +1,119 @@
+### string.fromFloat
+S: Turns a number into text.
+D: Whole numbers print without a decimal point, so 3 shows as 3.
+P value: The number.
+P text: The number as text.
+U: Show the score on a button label
+T: The HUD button displays the current score.
+G:
+var score float 0
+e = event.timer seconds=0.5
+g = var.getFloat:score
+n = string.fromFloat
+l = button.setLabel button=hud
+e > l
+g.value > n.value
+n.text > l.text
+
+### string.append
+S: Joins two pieces of text.
+D: a comes first, then b. Nothing is inserted between them, so add the space yourself.
+P a: First part.
+P b: Second part.
+P text: a followed by b.
+U: Label a value
+T: Builds "Lives: 3" for the HUD.
+G:
+var lives float 3
+e = event.beginPlay
+g = var.getFloat:lives
+n = string.fromFloat
+j = string.append a="Lives: "
+l = button.setLabel button=hud
+e > l
+g.value > n.value
+n.text > j.b
+j.text > l.text
+
+### string.equals
+S: True when two texts are exactly the same.
+D: Capital letters matter. Use it to compare a tile property or the current animation.
+P a: First text.
+P b: Second text.
+P value: True when identical.
+U: Slippery ground
+T: If the tile under the feet has material = ice, friction drops.
+G:
+t = event.tick
+tp = tile.touchingProp key=material
+eq = string.equals b=ice
+sel = math.select a=100 b=1600
+ax = input.axis
+br = vec.break
+mv = move.platformer
+t > mv
+tp.value > eq.a
+eq.value > sel.condition
+sel.value > mv.friction
+ax.value > br.v
+br.x > mv.move
+
+### logic.and
+S: True only when both inputs are true.
+D: Combine two conditions into one.
+P a: First condition.
+P b: Second condition.
+P value: a and b.
+U: Drop through a platform
+T: Holding S while pressing space lets the player fall through a one-way platform.
+G:
+t = event.tick
+s = input.isKeyDown key=KEY_S
+j = input.isKeyDown key=KEY_SPACE
+an = logic.and
+d = body.setDropThrough
+t > d
+s.value > an.a
+j.value > an.b
+an.value > d.on
+
+### logic.or
+S: True when at least one input is true.
+D: Use it to accept two keys for one action.
+P a: First condition.
+P b: Second condition.
+P value: a or b.
+U: Jump with space or W
+T: Either key jumps.
+G:
+t = event.tick
+a = input.isKeyDown key=KEY_SPACE
+b = input.isKeyDown key=KEY_W
+o = logic.or
+ax = input.axis
+br = vec.break
+mv = move.platformer
+t > mv
+a.value > o.a
+b.value > o.b
+o.value > mv.jump
+ax.value > br.v
+br.x > mv.move
+
+### logic.not
+S: Turns true into false and false into true.
+D: Invert a condition without wiring the false side of a Branch.
+P a: Condition.
+P value: The opposite.
+U: Fall animation
+T: While the entity is not on the floor it plays the jump animation.
+G:
+t = event.tick
+f = body.onFloor
+n = logic.not
+b = flow.branch
+j = anim.play animation=jump
+t > b
+f.value > n.a
+n.value > b.condition
+b.true > j

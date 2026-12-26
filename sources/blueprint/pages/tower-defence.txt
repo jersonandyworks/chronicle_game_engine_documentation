@@ -1,0 +1,165 @@
+=== plan | 1. Plan and scene | example
+## What you build
+A small tower defence. Enemies walk a road to your base. You click a tower slot to build a tower, and built towers destroy enemies that come into range. Five enemies reaching the base ends the game.
+## How the parts talk to each other
+Blueprints cannot create new entities and do not share variables. So enemies are placed in the scene beforehand, and the parts communicate through collision boxes and tags.
+| Blueprint | Sits on | Job |
+| CreepBP | Every enemy | Wait a random time, then walk the road |
+| TowerBP | Every tower slot | Build on click, shoot enemies in range |
+| BaseBP | The base | Count lives, decide win or lose |
+## Scene setup
+| Thing | Settings |
+| Road path | From the left edge of the map to the base |
+| Entities creep1, creep2, creep3 | Placed off screen. Collision box on, Sensor ticked, Tags enemy. Script CreepBP. |
+| Entities tower1, tower2, tower3 | Beside the road. Collision box 160 by 160, Sensor ticked. Animation states empty and built. Script TowerBP. |
+| Entity base | At the end of the road. Collision box on, Sensor ticked. Script BaseBP. |
+| UI button hud | Shows the lives |
+| Sounds | zap, hurt, build |
+| Scenes | GameOver and Win |
+The tower's collision box is its range. Make it bigger for a longer reach.
+## Build order
+- Make the road and place the entities.
+- Create each Blueprint once with New Blueprint, then use Attach Script to put it on the other entities.
+- Press Ctrl+S in each Blueprint, then F5.
+
+=== enemy | 2. Enemy | example
+## CreepBP
+Each enemy waits between 0 and 10 seconds so they do not arrive in one lump, then follows the road. A puff marks where it appears.
+@graph td_creep Random wait, then walk the road
+e = event.beginPlay
+r = math.random min=0 max=10
+w = flow.delay
+go = entity.travel road=path speed=60
+p = entity.getPosition
+s = fx.spawn effect=Smoke
+e > w > go > s
+r.value > w.seconds
+p.value > s.position
+@end
+## Notes
+- Travel On Road jumps the enemy to the start of the road, so where you parked it does not matter.
+- Change speed for faster or slower enemies. For a second enemy type, make another Blueprint with a different speed.
+
+=== tower | 3. Tower | example
+## TowerBP
+A tower starts as an empty slot. Clicking near it builds it. Once built, an enemy entering its box is destroyed, after which the tower must reload.
+## Start empty
+@graph td_empty Show the empty slot
+var built bool false
+e = event.beginPlay
+a = anim.play animation=empty
+e > a
+@end
+## Build on click
+@graph td_build A click within 32 pixels builds the tower, once
+var built bool false
+e = event.mousePressed
+m = input.mousePosition
+p = entity.getPosition
+p2 = entity.getPosition
+d = vec.distance
+c = math.less b=32
+b = flow.branch
+o = flow.doOnce
+s = var.setBool:built value=true
+a = anim.play animation=built
+snd = audio.play sound=build
+x = fx.spawn effect=Magic
+e > b
+m.world > d.a
+p.value > d.b
+d.value > c.a
+c.value > b.condition
+b.true > o > s > a > snd > x
+p2.value > x.position
+@end
+## Shoot
+@graph td_shoot Built, reloaded and an enemy in range
+var built bool false
+e = event.overlapBegin tag=enemy
+g = var.getBool:built
+b = flow.branch
+c = flow.cooldown seconds=1.2
+p = entity.positionOfRef
+x = fx.spawn effect="Hit Flash"
+a = audio.play sound=zap
+k = entity.destroyRef
+e > b
+g.value > b.condition
+b.true > c > x > a > k
+e.other > p.target
+p.value > x.position
+e.other > k.target
+@end
+## Notes
+- The tower shoots when an enemy enters. An enemy that enters while the tower is reloading gets through, which is why more towers help.
+- Lower the cooldown seconds for a stronger tower.
+
+=== base | 4. Base, win and lose | example
+## BaseBP
+The base loses a life for each enemy that reaches it. At zero lives the game is over. When all three enemies are gone and you still have lives, you win.
+## Show lives at the start
+@graph td_hud Fill in the label
+var lives float 5
+e = event.beginPlay
+g = var.getFloat:lives
+n = string.fromFloat
+j = string.append a="Lives "
+l = button.setLabel button=hud
+e > l
+g.value > n.value
+n.text > j.b
+j.text > l.text
+@end
+## An enemy gets through
+@graph td_hit Lose a life and check for game over
+var lives float 5
+e = event.overlapBegin tag=enemy
+k = entity.destroyRef
+g = var.getFloat:lives
+g2 = var.getFloat:lives
+g3 = var.getFloat:lives
+m = math.subtract b=1
+s = var.setFloat:lives
+sh = camera.shake amplitude=8 seconds=0.3
+a = audio.play sound=hurt
+n = string.fromFloat
+j = string.append a="Lives "
+l = button.setLabel button=hud
+c = math.lessEqual b=0
+b = flow.branch
+go = scene.goTo scene=GameOver
+e > k > s > sh > a > l > b
+e.other > k.target
+g.value > m.a
+m.value > s.value
+g2.value > n.value
+n.text > j.b
+j.text > l.text
+g3.value > c.a
+c.value > b.condition
+b.true > go
+@end
+## Win
+@graph td_win No creeps left means victory
+e = event.timer seconds=1
+a = entity.isAlive entity=creep1
+b2 = entity.isAlive entity=creep2
+c2 = entity.isAlive entity=creep3
+o1 = logic.or
+o2 = logic.or
+n = logic.not
+b = flow.branch
+go = scene.goTo scene=Win delay=1
+e > b
+a.value > o1.a
+b2.value > o1.b
+o1.value > o2.a
+c2.value > o2.b
+o2.value > n.a
+n.value > b.condition
+b.true > go
+@end
+## Make it bigger
+- More enemies: add creep4 and creep5, then chain more Or nodes in the win graph.
+- More tower slots: place another entity and attach TowerBP.

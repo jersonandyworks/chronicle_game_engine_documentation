@@ -1,0 +1,73 @@
+### input.isKeyDown
+S: True while a key is held.
+D: A value node, not an event: it is read by whatever node it is wired into. Feed it to the jump input of Platformer Movement or to a Branch.
+P key: The key to check.
+P value: True while the key is down.
+U: Jump with space
+T: The platformer motor gets the held state of the space key. It detects the press itself and cuts the jump short when you let go early.
+G:
+t = event.tick
+ax = input.axis
+br = vec.break
+k = input.isKeyDown key=KEY_SPACE
+mv = move.platformer
+t > mv
+ax.value > br.v
+br.x > mv.move
+k.value > mv.jump
+
+### input.axis
+S: Turns four keys into one direction.
+D: Returns x from -1 (left) to 1 (right) and y from -1 (up) to 1 (down). Diagonals are normalised so they are not faster than straight movement. Defaults are WASD.
+P left: Key for x = -1.
+P right: Key for x = 1.
+P up: Key for y = -1.
+P down: Key for y = 1.
+P value: The direction.
+N: Opposite keys held together cancel out.
+U: Top-down walking
+T: WASD moves the entity in eight directions with collision.
+G:
+t = event.tick
+ax = input.axis
+mv = move.topDown
+t > mv
+ax.value > mv.direction
+
+### input.mousePosition
+S: Where the mouse is, on screen and in the world.
+D: screen is in window pixels, for UI. world accounts for the camera position and zoom, so use it for anything placed in the level.
+P screen: Window coordinates.
+P world: Level coordinates.
+U: Follow the cursor
+T: The entity slides toward the mouse at 200 pixels per second.
+G:
+t = event.tick
+p = entity.getPosition
+m = input.mousePosition
+k = math.multiply a=200
+mt = vec.moveToward
+s = entity.setPosition
+t > s
+p.value > mt.current
+m.world > mt.target
+t.dt > k.b
+k.value > mt.maxDelta
+mt.value > s.position
+
+### input.isMouseDown
+S: True while the left mouse button is held.
+D: Use it for dragging and for hold-to-fire.
+P value: True while held.
+U: Drag an entity
+T: While the button is held the entity sits under the cursor.
+G:
+t = event.tick
+d = input.isMouseDown
+b = flow.branch
+m = input.mousePosition
+s = entity.setPosition
+t > b
+d.value > b.condition
+b.true > s
+m.world > s.position

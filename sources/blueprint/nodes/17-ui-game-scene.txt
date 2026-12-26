@@ -1,0 +1,409 @@
+### text.set
+S: Changes the words of a text label.
+D: Reaches a Text node of the scene by its Scene Manager name. Use it for a HUD: score, messages, a level name.
+P label: Scene Manager name of the Text node.
+P value: The new text.
+N: A name that is not in the scene changes nothing and prints one warning.
+U: Show a message
+T: When the player enters the area, the label named Hint says what to do.
+G:
+e = event.overlapBegin tag=player
+s = text.set label=Hint value="Press E to open"
+e > s
+
+### text.setNumber
+S: Shows a number in a text label, with words before it.
+D: Saves the From Number and Append nodes a score label would need. Whole numbers are written without decimals.
+P label: Scene Manager name of the Text node.
+P value: The number to show.
+P prefix: Text written before the number, such as `Coins: `.
+U: A coin counter
+T: Each coin adds 1 to the game number `coins` and the label shows the new total.
+G:
+e = event.overlapBegin tag=coin
+a = game.addNumber name=coins amount=1
+g = game.getNumber name=coins
+s = text.setNumber label=CoinLabel prefix="Coins: "
+e > a > s
+g.value > s.value
+
+### bar.setValue
+S: Fills a bar: health, stamina, a timer.
+D: A Bar is a scene node you add from the Scene Manager and style in the Inspector. This node sets how full it is, as `value` out of `max`. Values outside the range are clamped.
+P bar: Scene Manager name of the Bar node.
+P value: The current amount.
+P max: The amount that fills the bar.
+U: A health bar
+T: After every hit the bar named HealthBar shows the entity's hp out of 5.
+G:
+e = event.damaged
+neg = math.negate
+a = num.add name=hp
+g = num.get name=hp
+b = bar.setValue bar=HealthBar max=5
+e > a > b
+e.amount > neg.a
+neg.value > a.amount
+g.value > b.value
+
+### bar.setColor
+S: Changes the fill colour of a bar.
+D: Use it to warn the player: green when healthy, red when low.
+P bar: Scene Manager name of the Bar node.
+P color: The fill colour, as `r, g, b`.
+U: Red when hp is low
+T: Every frame, at 1 hp or less the bar turns red, otherwise green.
+G:
+t = event.tick
+g = num.get name=hp
+le = math.lessEqual b=1
+br = flow.branch
+red = bar.setColor bar=HealthBar color="220, 60, 60"
+green = bar.setColor bar=HealthBar color="80, 200, 90"
+t > br
+g.value > le.a
+le.value > br.condition
+br.true > red
+br.false > green
+
+### game.getNumber
+S: Reads a number that belongs to the whole game.
+D: Game numbers, flags and texts are kept outside the scene. They survive Go To Scene and Restart Scene, and they are what Save Game writes. Use them for coins, lives, the level reached.
+P name: Name of the number.
+P value: The number. 0 when it was never set.
+U: Show the coins on entering a level
+T: Begin Play writes the total collected so far into the label.
+G:
+b = event.beginPlay
+g = game.getNumber name=coins
+s = text.setNumber label=CoinLabel prefix="Coins: "
+b > s
+g.value > s.value
+
+### game.setNumber
+S: Stores a number that belongs to the whole game.
+D: The value stays until something sets it again, also in the next scene.
+P name: Name of the number.
+P value: The value to store.
+U: Three lives at the start
+T: The main menu's Blueprint sets `lives` to 3 when the game starts.
+G:
+b = event.beginPlay
+s = game.setNumber name=lives value=3
+b > s
+
+### game.addNumber
+S: Adds to a number that belongs to the whole game.
+D: A negative amount subtracts.
+P name: Name of the number.
+P amount: What to add.
+U: Lose a life
+T: Falling into the pit takes one life and restarts the scene.
+G:
+e = event.overlapBegin tag=pit
+a = game.addNumber name=lives amount=-1
+r = scene.restart
+e > a > r
+
+### game.getFlag
+S: Reads a true / false value that belongs to the whole game.
+D: Flags remember that something happened: a key was found, a boss is beaten, a door is open. They survive scene changes and are saved.
+P name: Name of the flag.
+P value: False when it was never set.
+U: A door that stays open
+T: On entering the scene, the door removes itself if the flag `door1_open` was set earlier.
+G:
+b = event.beginPlay
+f = game.getFlag name=door1_open
+br = flow.branch
+d = entity.destroy
+b > br
+f.value > br.condition
+br.true > d
+
+### game.setFlag
+S: Stores a true / false value that belongs to the whole game.
+P name: Name of the flag.
+P value: The value to store.
+D: Set it when something should stay done after the player leaves the scene.
+U: Pick up the key
+T: Touching the key sets `has_key` and removes the key.
+G:
+e = event.overlapBegin tag=player
+s = game.setFlag name=has_key value=true
+d = entity.destroy
+e > s > d
+
+### game.getText
+S: Reads a text that belongs to the whole game.
+D: Empty when it was never set.
+P name: Name of the text.
+P value: The stored text.
+U: Greet the player by name
+T: The label shows the name stored by an earlier scene.
+G:
+b = event.beginPlay
+g = game.getText name=hero
+a = string.append a="Welcome, "
+s = text.set label=Title
+b > s
+g.value > a.b
+a.text > s.value
+
+### game.setText
+S: Stores a text that belongs to the whole game.
+D: For a chosen character, a player name, the last level's name.
+P name: Name of the text.
+P value: The text to store.
+U: Remember the chosen hero
+T: Clicking the Knight button stores the choice for the next scene.
+G:
+e = event.buttonClicked button=KnightButton
+s = game.setText name=hero value=Knight
+e > s
+
+### game.setPaused
+S: Pauses or resumes the game.
+D: While paused, entities, their Blueprints, movement, particles, animations and the camera stand still. Buttons, sounds and the scene Blueprint keep running, so a pause menu works.
+P paused: True pauses, false resumes.
+N: An entity's key and action events do not fire while paused. Put the pause toggle in the scene Blueprint or on a button.
+N: Entering a scene always clears the pause.
+U: Pause with a key
+T: In the scene Blueprint, P flips the pause and shows or hides a button named ResumeButton.
+G:
+kind Scene
+e = event.keyPressed key=KEY_P
+p = game.isPaused
+n = logic.not
+s = game.setPaused
+v = button.setVisible button=ResumeButton
+p2 = game.isPaused
+e > s > v
+p.paused > n.a
+n.value > s.paused
+p2.paused > v.visible
+
+### game.isPaused
+S: True while the game is paused.
+P paused: The current state.
+D: Read it to draw a pause label or to flip the pause with one key.
+U: Resume from a button
+T: In the scene Blueprint, clicking ResumeButton resumes the game when it is paused.
+G:
+kind Scene
+e = event.buttonClicked button=ResumeButton
+p = game.isPaused
+b = flow.branch
+s = game.setPaused paused=false
+e > b
+p.paused > b.condition
+b.true > s
+
+### game.save
+S: Writes the game's numbers, flags and texts to a save file.
+D: A save holds the game numbers, flags and texts, the current scene and a spawn point name. It does not hold the state of the level: positions, enemies and entity numbers start fresh when the scene is loaded again.
+D: Files are kept in the player's data folder, one per slot.
+P slot: Which file, 0 to 99.
+P spawn: The spawn point to start at after loading. Empty for the scene's own start.
+P saved: False when the file could not be written.
+U: A checkpoint
+T: Touching the checkpoint saves to slot 0 with the spawn point named Checkpoint1.
+G:
+e = event.overlapBegin tag=player
+s = game.save slot=0 spawn=Checkpoint1
+p = debug.print message="Saved"
+e > s > p
+
+### game.load
+S: Reads a save file back.
+D: Replaces the game numbers, flags and texts with the saved ones and gives back the scene and spawn point that were saved. It does not change scene by itself: wire the outputs into Go To Scene At.
+P slot: Which file, 0 to 99.
+P loaded: False when there is no save in that slot.
+P scene: The scene that was saved.
+P spawn: The spawn point that was saved.
+U: Continue from the menu
+T: The Continue button loads slot 0 and goes to the saved scene and spawn point.
+G:
+e = event.buttonClicked button=ContinueButton
+l = game.load slot=0
+b = flow.branch
+g = scene.goToAt
+e > l > b
+l.loaded > b.condition
+b.true > g
+l.scene > g.scene
+l.spawn > g.spawn
+
+### game.hasSave
+S: True when a save file exists in a slot.
+P slot: Which file, 0 to 99.
+P found: True when there is a save.
+D: Use it to show a Continue button only when there is something to continue.
+U: Show Continue only with a save
+T: On the menu's Begin Play the Continue button is shown when slot 0 holds a save.
+G:
+b = event.beginPlay
+h = game.hasSave slot=0
+v = button.setVisible button=ContinueButton
+b > v
+h.found > v.visible
+
+### game.deleteSave
+S: Removes the save file in a slot.
+P slot: Which file, 0 to 99.
+D: A slot with no save is left alone. The values in the running game are not changed.
+U: New game
+T: The New Game button deletes slot 0, clears the coins and starts the first level.
+G:
+e = event.buttonClicked button=NewGameButton
+d = game.deleteSave slot=0
+n = game.setNumber name=coins value=0
+g = scene.goTo scene=Level1
+e > d > n > g
+
+### game.quit
+S: Closes the game.
+D: The game ends at the end of the current frame.
+U: A quit button
+T: Clicking QuitButton closes the game.
+G:
+e = event.buttonClicked button=QuitButton
+q = game.quit
+e > q
+
+### scene.restart
+S: Starts the current scene again.
+D: Every entity goes back to how the scene was authored: positions, numbers, variables, destroyed entities and spawned copies. Game numbers, flags and texts are kept. The player starts at the spawn point the scene was entered by.
+D: The restart happens between frames, after the chain has finished.
+U: Restart on death
+T: When hp reaches zero the scene starts again.
+G:
+e = event.damaged
+neg = math.negate
+a = num.add name=hp
+g = num.get name=hp
+le = math.lessEqual b=0
+br = flow.branch
+r = scene.restart
+e > a > br
+e.amount > neg.a
+neg.value > a.amount
+g.value > le.a
+le.value > br.condition
+br.true > r
+
+### scene.resetAll
+S: Makes every scene start fresh the next time it is shown.
+D: A scene normally keeps its state while you are in another one, so a room you return to is as you left it. This node forgets all of that. Use it before going back to the menu or starting a new game.
+N: Game numbers, flags and texts are not cleared. Set them yourself.
+U: Back to the menu
+T: The Menu button resets every scene and goes to the main menu.
+G:
+e = event.buttonClicked button=MenuButton
+r = scene.resetAll
+g = scene.goTo scene=MainMenu
+e > r > g
+
+### scene.goToAt
+S: Goes to a scene and puts the player at a named spawn point.
+D: A spawn point is a tile marker or an entity with that name in the target scene. On arrival every entity tagged `player` is placed on it. This is how a door on the right of one room leads to the left of the next.
+P scene: The scene to show.
+P spawn: Name of the spawn point in that scene. Click the box to pick from the open scene's markers and entities.
+P delay: Seconds to wait first.
+N: Only entities tagged `player` are moved. For anything else use Move To Spawn Point.
+N: A spawn point that does not exist leaves the player where the scene was authored.
+U: A door between two rooms
+T: Walking into the door goes to Room2 and arrives at its marker named FromRoom1.
+G:
+e = event.overlapBegin tag=player
+g = scene.goToAt scene=Room2 spawn=FromRoom1
+e > g
+
+### scene.moveToSpawn
+S: Puts an entity on a named spawn point of this scene.
+D: Works for any entity, at any time: a respawn after a fall, a teleporter, an enemy sent back to its post. The entity's collision box is centred in a marker's cell and rests on its bottom.
+P target: Which entity. Unwired, this one.
+P point: Name of the tile marker or entity to go to.
+P found: False when no point has that name. The entity then stays where it is.
+U: Respawn after a fall
+T: Below y 900 the player is put back on the marker named Start.
+G:
+t = event.tick
+p = entity.getPosition
+b = vec.break
+g = math.greater b=900
+br = flow.branch
+m = scene.moveToSpawn point=Start
+t > br
+p.value > b.v
+b.y > g.a
+g.value > br.condition
+br.true > m
+
+### scene.pointPosition
+S: The position of a named spawn point.
+P point: Name of the tile marker or entity.
+P position: Where it is, in world pixels.
+P found: False when no point has that name.
+D: Use it as a place to spawn at, to move toward, or to point the camera at.
+U: Spawn enemies at a marker
+T: Every three seconds a copy of Slime appears at the marker named EnemyDoor.
+G:
+t = event.timer seconds=3
+p = scene.pointPosition point=EnemyDoor
+s = entity.spawn entity=Slime
+t > s
+p.position > s.position
+
+### scene.arrivalPoint
+S: The spawn point this scene was entered by.
+P point: The name given to Go To Scene At, Fade To Scene or Load Game. Empty for a plain start.
+D: Lets one scene behave differently depending on the door used.
+U: Print the door used
+T: Begin Play prints the name of the spawn point the player arrived at.
+G:
+b = event.beginPlay
+a = scene.arrivalPoint
+pr = debug.print
+b > pr
+a.point > pr.message
+
+### scene.name
+S: The name of the scene on screen.
+P scene: The scene's name, as listed in the editor.
+D: Useful in a Blueprint shared by several scenes, and for labels.
+U: Show the level name
+T: The label named LevelLabel shows the scene's name.
+G:
+b = event.beginPlay
+n = scene.name
+s = text.set label=LevelLabel
+b > s
+n.scene > s.value
+
+### scene.sceneEntity
+S: A reference to the scene's own Blueprint.
+P entity: The scene's host. None when the scene has no Blueprint.
+D: Wire it into Send Message, Get Number Of or Set Number Of to keep level-wide numbers on the scene, such as enemies left.
+U: Count enemies on the scene
+T: Each enemy adds 1 to the scene's number `enemies` when it starts.
+G:
+b = event.beginPlay
+s = scene.sceneEntity
+a = num.add name=enemies amount=1
+b > a
+s.entity > a.target
+
+### scene.fadeTo
+S: Fades to black, changes scene and fades back in.
+D: The screen darkens over `seconds`, the scene changes while it is black, and the new scene fades in over the same time. The game keeps running during the fade.
+P scene: The scene to show.
+P seconds: Length of each half of the fade.
+P spawn: Spawn point to arrive at, as in Go To Scene At. May be empty.
+N: The fade covers what the scene draws, including the UI.
+U: A soft door
+T: Walking into the door fades to Room2 in half a second and arrives at FromRoom1.
+G:
+e = event.overlapBegin tag=player
+f = scene.fadeTo scene=Room2 seconds=0.5 spawn=FromRoom1
+e > f

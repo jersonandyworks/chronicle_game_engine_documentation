@@ -1,0 +1,150 @@
+### event.beginPlay
+S: Runs its chain once, when the entity starts in the scene.
+D: Use it for setup that must happen a single time: start following the camera, set platformer options, start an ambient effect or a road journey.
+D: It runs again when the scene is loaded again, and after a hot reload in the dev build, because the script is created anew.
+N: Do not put per-frame logic here. Movement belongs on Tick.
+U: Set up the player when the scene starts
+T: When the scene starts, the camera begins following this entity and a double jump is switched on.
+G:
+e = event.beginPlay
+cam = camera.followSelf
+opt = move.platformerOptions jumps=2
+e > cam > opt
+
+### event.tick
+S: Runs its chain every frame.
+D: The heartbeat of a Blueprint. Anything that moves, checks input continuously or updates a timer hangs off Tick.
+D: The dt output is the time in seconds since the previous frame. Multiply speeds by dt so the game runs the same on a 30 fps and a 144 fps machine.
+P dt: Seconds since the last frame.
+N: dt can only be read inside this event's own chain. It is not available after a Delay.
+U: Move right at 120 pixels per second
+T: Each frame the entity moves by 120 multiplied by dt, so it covers 120 pixels every second at any frame rate.
+G:
+t = event.tick
+m = math.multiply a=120
+v = vec.make
+mv = entity.moveBy
+t.dt > m.b
+m.value > v.x
+v.value > mv.delta
+t > mv
+
+### event.keyPressed
+S: Runs its chain once, on the frame a key goes down.
+D: Use it for one-shot actions: jump sound, open a menu, fire a shot. Holding the key does not repeat it.
+P key: The key to watch. Click the box and press a key to bind it.
+U: Press E to spawn an effect
+T: Each press of E spawns one Explosion at the entity.
+G:
+e = event.keyPressed key=KEY_E
+p = entity.getPosition
+s = fx.spawn effect=Explosion
+e > s
+p.value > s.position
+
+### event.keyDown
+S: Runs its chain every frame while a key is held.
+D: Use it for continuous actions while a key stays down, such as charging, turning or scrolling.
+P key: The key to watch.
+P dt: Seconds since the last frame, for frame rate independent speeds.
+N: For walking and jumping use Input Axis with a movement node. It handles two keys at once and diagonals.
+U: Hold R to rotate
+T: While R is held the entity turns at 180 degrees per second.
+G:
+e = event.keyDown key=KEY_R
+m = math.multiply a=180
+r = entity.getRotation
+a = math.add
+s = entity.setRotation
+e.dt > m.b
+r.value > a.a
+m.value > a.b
+a.value > s.degrees
+e > s
+
+### event.keyReleased
+S: Runs its chain once, on the frame a key is let go.
+D: The other half of Key Pressed. Useful for release-to-fire and for stopping something that started when the key went down.
+P key: The key to watch.
+U: Release F to fire a charged shot
+T: Letting go of F plays a sound and spawns a muzzle flash.
+G:
+e = event.keyReleased key=KEY_F
+a = audio.play sound=shoot
+p = entity.getPosition
+s = fx.spawn effect="Muzzle Flash"
+e > a > s
+p.value > s.position
+
+### event.mousePressed
+S: Runs its chain once, on the frame the left mouse button goes down.
+D: It fires for a click anywhere in the window. To react only to clicks on this entity, measure the distance from Mouse Position (world) to the entity.
+U: Click to place an effect
+T: Each left click spawns Sparks where the mouse points in the game world.
+G:
+e = event.mousePressed
+m = input.mousePosition
+s = fx.spawn effect=Sparks
+e > s
+m.world > s.position
+
+### event.buttonClicked
+S: Runs its chain when a UI button of the scene is left clicked.
+D: Name the button as it appears in the Scene Manager. A name the scene does not have logs one warning and the event never fires.
+P button: Name of the UI button.
+U: Start button
+T: Clicking the button named play_button loads the scene called GameScene after half a second.
+G:
+e = event.buttonClicked button=play_button
+a = audio.play sound=click
+g = scene.goTo scene=GameScene delay=0.5
+e > a > g
+
+### event.timer
+S: Runs its chain once every N seconds. Titled Every in the editor.
+D: A repeating timer. The first run happens after one full interval, then it repeats for as long as the entity lives.
+P seconds: Length of the interval. Zero or less never fires.
+N: For a single wait use Delay. To limit how often something may happen use Cooldown.
+U: Drop a sparkle every two seconds
+T: A pickup twinkles every two seconds to draw the eye.
+G:
+e = event.timer seconds=2
+p = entity.getPosition
+s = fx.spawn effect="Pickup Sparkle"
+e > s
+p.value > s.position
+
+### event.overlapBegin
+S: Runs once when another entity's collision box starts touching this one.
+D: Both entities need a collision box (Inspector > Collision). The event fires once per contact, and again only after they have separated and touched again.
+D: The tag input filters who counts. Leave it empty to react to anything, or type a tag set on the other entity in its Collision section.
+P tag: Only entities with this tag trigger the event. Empty means any.
+P other: The entity that touched. Use it with Destroy (Reference), Has Tag or Position Of (Reference).
+N: `other` can only be read in this event's own chain, so read it before any Delay.
+U: Collect a coin
+T: Touching an entity tagged coin plays a sound, spawns a sparkle where the coin was and removes the coin.
+G:
+e = event.overlapBegin tag=coin
+a = audio.play sound=coin
+p = entity.positionOfRef
+s = fx.spawn effect="Pickup Sparkle"
+d = entity.destroyRef
+e > a > s > d
+e.other > p.target
+p.value > s.position
+e.other > d.target
+
+### event.overlapEnd
+S: Runs once when two collision boxes stop touching.
+D: The partner of On Overlap Begin. Use it to undo what entering did: restore a light, hide a hint, stop an emitter. It also fires when the other entity is destroyed while touching.
+P tag: Only entities with this tag trigger the event. Empty means any.
+P other: The entity that left.
+U: Door light that switches off when you walk away
+T: Entering a zone tagged door turns a lamp on. Leaving turns it off.
+G:
+a = event.overlapBegin tag=door
+on = light.setEnabled light=lamp on=true
+b = event.overlapEnd tag=door
+off = light.setEnabled light=lamp on=false
+a > on
+b > off

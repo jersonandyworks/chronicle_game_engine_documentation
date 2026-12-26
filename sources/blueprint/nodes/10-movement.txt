@@ -1,0 +1,232 @@
+### move.platformer
+S: A complete side view character controller.
+D: Walking with acceleration and friction, gravity, jumping by height, coyote time, jump buffering, short hops and walking over small steps and slopes. It collides with tiles and solid entities.
+D: The entity needs a collision box (Inspector > Collision). Run it every frame from Tick, and use only one movement node per entity.
+P move: -1 left, 0 stop, 1 right.
+P jump: True while the jump key is held.
+P maxSpeed: Top walking speed, pixels per second.
+P acceleration: How fast it speeds up.
+P friction: How fast it stops.
+P gravity: Downward pull.
+P jumpHeight: Height of a full jump in pixels.
+P velocity: Current velocity.
+P onFloor: True when standing.
+P wallSliding: True while sliding down a wall. Needs a wall slide speed in Platformer Options.
+U: Player controls
+T: A and D walk, space jumps.
+G:
+t = event.tick
+ax = input.axis
+br = vec.break
+k = input.isKeyDown key=KEY_SPACE
+mv = move.platformer
+t > mv
+ax.value > br.v
+br.x > mv.move
+k.value > mv.jump
+
+### move.platformerOptions
+S: Fine tuning for Platformer Movement.
+D: Set once, usually on Begin Play. The values are stored on the entity.
+P coyoteTime: Seconds after leaving a ledge in which a jump still works.
+P jumpBuffer: Seconds before landing in which a press is remembered.
+P jumpCut: Share of upward speed kept when the key is released early. 1 gives a fixed jump height.
+P maxFallSpeed: Fastest fall.
+P airControl: Share of acceleration available in the air.
+P jumps: 1 normal, 2 double jump, up to 8.
+P stepHeight: Highest ledge or slope walked over, in pixels. 0 turns it off.
+P wallSlideSpeed: Fastest fall while pressing into a wall in the air. 0 turns wall sliding off.
+P wallJump: On lets a jump pressed against a wall kick away from it.
+U: Double jump with tight air control
+T: Set at the start of the level.
+G:
+e = event.beginPlay
+o = move.platformerOptions jumps=2 airControl=0.7
+e > o
+
+### move.topDown
+S: Eight direction movement with collision.
+D: For games seen from above. Accelerates, slides to a stop and collides with solid tiles and entities. Needs a collision box.
+P direction: Where to go.
+P maxSpeed: Top speed.
+P acceleration: How fast it speeds up.
+P friction: How fast it stops.
+P allowDiagonals: Off limits movement to four directions.
+P velocity: Current velocity.
+P facing: Last direction moved, useful for picking animations. Starts facing down.
+U: Explore a top-down map
+T: WASD walks around.
+G:
+t = event.tick
+ax = input.axis
+mv = move.topDown maxSpeed=140
+t > mv
+ax.value > mv.direction
+
+### move.grid
+S: Moves exactly one tile at a time.
+D: For puzzle and tactics style movement. The tile being entered is reserved, walls block, and an entity marked Pushable is shoved one tile if the space behind it is free.
+P direction: Which way. The stronger axis wins.
+P stepTime: Seconds per tile.
+P moving: True during a step.
+P facing: Last direction.
+P arrived: True for the one frame a step ends.
+U: Block pushing puzzle
+T: WASD steps tile by tile and a footstep plays on arrival.
+G:
+t = event.tick
+ax = input.axis
+mv = move.grid stepTime=0.16
+b = flow.branch
+a = audio.play sound=step
+t > mv > b
+ax.value > mv.direction
+mv.arrived > b.condition
+b.true > a
+
+### body.move
+S: Moves the collision box by an offset and stops at walls.
+D: The building block under the movement nodes, without gravity or acceleration. Use it for bullets, moving hazards or your own movement rules.
+P delta: How far to try to move.
+P blocked: True when something stopped it.
+P normal: Direction pointing away from what was hit.
+U: A projectile that dies on walls
+T: Flies right and disappears when it hits something.
+G:
+t = event.tick
+m = math.multiply a=400
+v = vec.make
+mv = body.move
+b = flow.branch
+d = entity.destroy
+t.dt > m.b
+m.value > v.x
+v.value > mv.delta
+t > mv > b
+mv.blocked > b.condition
+b.true > d
+
+### body.getVelocity
+S: The velocity of the collision body.
+D: Set by the movement nodes, in pixels per second.
+P value: Velocity.
+U: Running animation
+T: Play run when moving faster than 20.
+G:
+t = event.tick
+v = body.getVelocity
+ln = vec.length
+c = math.greater b=20
+b = flow.branch
+r = anim.play animation=run
+i = anim.play animation=idle
+t > b
+v.value > ln.v
+ln.value > c.a
+c.value > b.condition
+b.true > r
+b.false > i
+
+### body.setVelocity
+S: Replaces the velocity.
+D: Use it for springs and launchers. A movement node on the same entity then continues from this velocity.
+P velocity: New velocity. Negative y is up.
+U: Spring pad
+T: Touching the spring throws the player up.
+G:
+e = event.overlapBegin tag=spring
+s = body.setVelocity velocity="0, -700"
+a = audio.play sound=boing
+e > s > a
+
+### body.addImpulse
+S: Adds to the current velocity.
+D: Unlike Set Velocity it keeps what you already had.
+P impulse: Velocity to add.
+U: Dash
+T: Shift adds a burst of speed to the right, at most once a second.
+G:
+e = event.keyPressed key=KEY_LEFT_SHIFT
+c = flow.cooldown seconds=1
+i = body.addImpulse impulse="500, 0"
+e > c > i
+
+### body.onFloor
+S: True while standing on something.
+D: Updated by the last movement step.
+P value: On the ground.
+U: Landing dust
+T: Remember the last state and puff when it changes from air to floor.
+G:
+var wasOnFloor bool true
+t = event.tick
+f = body.onFloor
+w = var.getBool:wasOnFloor
+nw = logic.not
+an = logic.and
+b = flow.branch
+p = entity.getPosition
+s = fx.spawn effect="Footstep Puff"
+q = flow.sequence
+set = var.setBool:wasOnFloor
+t > q
+q.then0 > b
+q.then1 > set
+f.value > an.a
+w.value > nw.a
+nw.value > an.b
+an.value > b.condition
+b.true > s
+p.value > s.position
+f.value > set.value
+
+### body.onWall
+S: True while pressed against a wall.
+D: Updated by the last movement step.
+P value: Touching a wall.
+U: Patrol that turns at walls
+T: Walk one way and turn round on contact.
+G:
+var dir float 1
+t = event.tick
+g = var.getFloat:dir
+mv = move.platformer maxSpeed=60
+w = body.onWall
+b = flow.branch
+n = math.negate
+s = var.setFloat:dir
+t > mv > b
+g.value > mv.move
+w.value > b.condition
+b.true > s
+g.value > n.a
+n.value > s.value
+
+### body.onCeiling
+S: True when the head hit something.
+D: Updated by the last movement step.
+P value: Touching the ceiling.
+U: Bonk sound
+T: Play a sound when a jump hits the ceiling, not more than a few times a second.
+G:
+t = event.tick
+c = body.onCeiling
+b = flow.branch
+cd = flow.cooldown seconds=0.3
+a = audio.play sound=bonk
+t > b
+c.value > b.condition
+b.true > cd > a
+
+### body.setDropThrough
+S: Lets the entity fall through one-way platforms.
+D: While on, one-way tiles do not hold you. Once falling has started the platform stays ignored until you are below it.
+P on: Turn it on or off.
+U: Down to drop
+T: Holding S drops through platforms.
+G:
+t = event.tick
+k = input.isKeyDown key=KEY_S
+d = body.setDropThrough
+t > d
+k.value > d.on

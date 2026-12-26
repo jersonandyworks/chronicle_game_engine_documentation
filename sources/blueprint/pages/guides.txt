@@ -1,0 +1,350 @@
+=== input-actions | Input actions | guide
+## Why actions
+A key node such as Key Pressed ties the graph to one key. An input action is a name, such as `jump`, with any number of keys, mouse buttons, gamepad buttons, stick directions and an on-screen button bound to it. The graph asks for the action, so the same Blueprint works on keyboard, gamepad and phone.
+## Set them up
+- Open File > Input Actions.
+- A new project starts with `move_left`, `move_right`, `move_up`, `move_down`, `jump` and `action`. Click `+ Action` to add your own, with a name made of letters, digits and `_`.
+- Select an action, click `+ Key`, `+ Mouse` or `+ Pad` and press the key or button.
+- Under Build for, choose Desktop, Mobile or Both. Mobile and Both show on-screen buttons and a stick.
+- Click Apply. A running game picks the change up at once.
+## The nodes
+| Node | Use |
+| Action Pressed, Action Released | Events: once per press or release. |
+| Action Held | Event: every frame while held. |
+| Is Action Held | A true / false value, for the jump pin of Platformer Movement. |
+| Action Value | -1 to 1 from two actions, for walking left and right. |
+| Action Axis | A Vector2 from four actions, for top-down movement. |
+## A platformer on actions
+@graph guide_actions Walk, jump and shoot with actions
+t = event.tick
+w = input.actionValue
+j = input.isActionHeld action=jump
+m = move.platformer
+f = event.actionPressed action=action
+p = entity.getPosition
+s = entity.spawn entity=Bullet
+t > m
+w.value > m.move
+j.value > m.jump
+f > s
+p.value > s.position
+@end
+=== lists-and-references | Lists, references and per-object values | guide
+## Entity references
+An entity pin (blue) carries a reference to one entity. Find Entity, an overlap event's `other`, Spawn's `spawned` and Nearest With Tag all give one. Keep it in a variable of type entity. When the entity is destroyed, the reference reads as none and nodes given none do nothing, so there is nothing to clean up.
+## Lists
+Click the `list` chip of a variable in the Variables panel and it holds many values. Number, text, Vector2 and entity variables can be lists. The Lists category has the nodes: add, remove, get, set, length, contains, find, random and For Each In List.
+- Positions count from 0.
+- A position outside the list never crashes the game: it gives an empty value and prints one warning.
+- An entity list forgets destroyed entities by itself.
+@graph guide_list A tower that remembers who is in range and hits them all
+var inRange entity[]
+a = event.overlapBegin tag=enemy
+add = list.addEntity:inRange
+b = event.overlapEnd tag=enemy
+rem = list.removeValueEntity:inRange
+t = event.timer seconds=1
+f = list.forEachEntity:inRange
+d = msg.damage amount=1
+a > add
+a.other > add.value
+b > rem
+b.other > rem.value
+t > f
+f.body > d
+f.item > d.target
+@end
+## Values set per object
+Click the `inst` chip of a variable and every entity that uses the Blueprint gets its own row for it in the Inspector, under Gameplay. One Enemy Blueprint can then serve a slow enemy with 5 hp and a fast one with 1. The value in the Blueprint is the default.
+- Works for number, text, true / false and Vector2 variables that are not lists.
+- Renaming such a variable does not rename the values already set on objects in scenes.
+## Numbers on an entity
+Get Number Of, Set Number Of and Add Number Of keep named numbers on any entity. Other Blueprints can read and change them through a reference, which a Blueprint variable does not allow. Use them for hp, ammo and anything a HUD or an enemy needs to see.
+=== messages | Messages, damage and spawning | guide
+## One Blueprint talks to another
+Send Message names a target entity and a message. On Message with the same name on the target runs at once. A number travels along. Use messages when one object tells another to do something: a lever opens a door, a boss tells the level it died.
+@graph guide_msg_send The lever: tell the door to open
+e = event.overlapBegin tag=player
+f = entity.find entity=Door
+s = msg.send name=open
+e > s
+f.value > s.target
+@end
+@graph guide_msg_recv The door: open when told
+e = event.message name=open
+a = anim.playOnce animation=Open
+s = audio.play sound=Door
+e > a > s
+@end
+## Damage
+Apply Damage is a message every Blueprint understands. The target's On Damaged decides what it means.
+@graph guide_damage An enemy with 3 hp that flashes and dies
+b = event.beginPlay
+init = num.set name=hp value=3
+e = event.damaged
+neg = math.negate
+add = num.add name=hp
+r = entity.setTint color="255, 80, 80"
+w = flow.delay seconds=0.1
+n = entity.setTint color="255, 255, 255"
+get = num.get name=hp
+le = math.lessEqual b=0
+br = flow.branch
+d = entity.destroy
+b > init
+e > add > br
+e.amount > neg.a
+neg.value > add.amount
+get.value > le.a
+le.value > br.condition
+br.true > d
+br.false > r
+r > w > n
+@end
+## Spawning
+Spawn copies an entity of the scene. Make one bullet, tick Template (only for Spawn) in its Inspector, and spawn as many as you need. The template itself is not part of the level.
+@graph guide_bullet The bullet template: fly, hurt, vanish
+t = event.tick
+p = move.projectile direction="1, 0" speed=500 lifetime=2
+e = event.overlapBegin tag=enemy
+d = msg.damage amount=1
+x = entity.destroy
+t > p
+e > d > x
+e.other > d.target
+@end
+=== whole-game | Scenes, the scene Blueprint, pause and saving | guide
+## The scene's own Blueprint
+Click an empty part of the scene so nothing is selected, and the Inspector shows the scene. Under Scene Blueprint click New Blueprint. This Blueprint belongs to the level, not to an entity. It is the place for the score, win and lose, and the pause menu.
+- Entities reach it with Send Message To Scene. It receives with On Message.
+- It keeps running while the game is paused.
+- It has no body: Destroy and Projectile Movement are not allowed in it, and its overlap events never fire.
+@graph guide_scene_bp The level counts coins and wins at five
+kind Scene
+var coins float 0
+e = event.message name=coin
+g = var.getFloat:coins
+a = math.add b=1
+s = var.setFloat:coins
+g2 = var.getFloat:coins
+lbl = text.setNumber label=CoinLabel prefix="Coins: "
+g3 = var.getFloat:coins
+ge = math.greater b=4.5
+br = flow.branch
+f = scene.fadeTo scene=WinScene seconds=0.5
+e > s > lbl > br
+g.value > a.a
+a.value > s.value
+g2.value > lbl.value
+g3.value > ge.a
+ge.value > br.condition
+br.true > f
+@end
+## Doors and spawn points
+A spawn point is a name: a tile marker painted on the tile map, or an entity with that name. Go To Scene At and Fade To Scene take a scene and a spawn point; on arrival every entity tagged `player` is put there. Give the player the tag `player` in the Inspector.
+## What survives a scene change
+| Kept | Lost on Restart Scene |
+| Game numbers, flags and texts (the Game category) | Blueprint variables |
+| A scene you left, until Reset All Scenes | Numbers on entities |
+| | Spawned copies and destroyed entities |
+## Pause
+Set Paused stops entities, movement, particles and animations. Buttons, sound and the scene Blueprint go on. Toggle it from the scene Blueprint or from a button, because an entity's key events do not fire while paused.
+## Save files
+Save Game writes the game numbers, flags and texts, the current scene and a spawn point name to a slot. Load Game reads them back and gives you the scene and spawn point to go to. The state of the level itself is not saved: a loaded game starts the scene fresh at the spawn point. Design around checkpoints.
+@graph guide_continue The Continue button of a menu
+e = event.buttonClicked button=ContinueButton
+l = game.load slot=0
+b = flow.branch
+g = scene.goToAt
+e > l > b
+l.loaded > b.condition
+b.true > g
+l.scene > g.scene
+l.spawn > g.spawn
+@end
+=== feel | Animations that end, tweens and fades | guide
+## Play once
+An animation state has a Loop box in the Animation dialog. Play Animation Once plays any state through one time, and On Animation Finished fires when it ends. Start a one-shot from an event, not from Tick.
+@graph guide_attack Attack once, then back to idle
+e = event.actionPressed action=action
+a = anim.playOnce animation=Attack
+f = event.animFinished
+i = anim.play animation=Idle
+e > a
+f > i
+@end
+## Four directions
+Play Directional Animation takes a prefix and a direction and plays `walk_up`, `walk_down`, `walk_left` or `walk_right`. It keeps the last facing when the direction is zero.
+## Tweens
+A tween changes something smoothly over a time: Move To, Move By Over Time, Rotate To, Scale To, Fade To and Tween Number. Each has two execution outputs: `then` continues at once, `finished` runs when the tween ends.
+- One tween per property per entity: a second Move To replaces the first.
+- Move tweens set the position directly and pass through walls.
+- A tween in an entity's Blueprint stops while the game is paused.
+| Easing | Motion |
+| Linear | Even speed. |
+| Ease In | Starts slow. |
+| Ease Out | Starts fast and settles. |
+| Ease In Out | Slow, fast, slow. |
+| Back | Overshoots a little and returns. |
+| Bounce | Bounces at the end. |
+| Elastic | Wobbles at the end. |
+@graph guide_pickup A pickup that hops, fades and is gone
+e = event.overlapBegin tag=player
+m = tween.moveBy offset="0, -40" seconds=0.3 easing="Ease Out"
+f = tween.fadeTo alpha=0 seconds=0.3
+d = entity.destroy
+e > m > f
+f.finished > d
+@end
+## Depth and parallax
+- Y-Sort is a box on the scene in the Inspector. With it on, entities lower on the screen are drawn in front, which a top-down game needs.
+- Parallax is a field on a Background node: 1 moves with the world, 0 stays fixed on screen, 0.5 moves half as fast.
+=== movement-extras | Ladders, dashes, moving platforms and enemies | guide
+## Ladders
+Give the ladder tile the property `ladder` in the tileset and paint ladders on the map. Put Climb Ladder before Platformer Movement in the Tick chain.
+@graph guide_ladder Walk, jump and climb
+t = event.tick
+c = input.actionValue negative=move_up positive=move_down
+w = input.actionValue
+j = input.isActionHeld action=jump
+l = move.climb
+m = move.platformer
+t > l > m
+c.value > l.climb
+w.value > m.move
+j.value > m.jump
+@end
+## Wall slide and wall jump
+Both are pins of Platformer Options: a wall slide speed above 0 slows the fall while pressing into a wall, and Wall Jump lets a jump against the wall kick away. Platformer Movement's `wallSliding` output is true while sliding.
+## Dash
+Dash moves the entity at a fixed speed for a moment, with collisions, while its movement node stands aside. Put a Cooldown in front of it.
+## Moving platforms
+A platform is an entity with a Solid collision box that something moves: a tween, a road, a script. Characters moved by Platformer Movement or Patrol ride it and are pushed by it.
+- Only characters with gravity ride. Top-down characters and loose crates do not.
+- There is no crushing: a character squeezed between a platform and a wall is not hurt.
+@graph guide_platform A platform that goes up and down for ever
+b = event.beginPlay
+up = tween.moveBy offset="0, -160" seconds=2 easing="Ease In Out"
+down = tween.moveBy offset="0, 160" seconds=2 easing="Ease In Out"
+b > up
+up.finished > down
+down.finished > up
+@end
+## Enemies
+| Node | What it gives |
+| Patrol | Walks back and forth, turns at walls and ledges. |
+| Move Toward Entity | Walks straight at a target and stops near it. |
+| Can See | True when no solid tile is between the two, within a range. |
+| Path To | A route around walls on the tile map, as a direction for Top-Down Movement. |
+| Switch On Text | Picks what to do from a state text. |
+@graph guide_guard A guard that patrols until it sees the player, then chases
+t = event.tick
+f = entity.find entity=Player
+s = ai.canSee range=260
+b = flow.branch
+c = ai.moveToward speed=110 stopDistance=20
+p = ai.patrol speed=50 gravity=0 turnAtLedges=false
+t > b
+f.value > s.target
+s.visible > b.condition
+b.true > c
+b.false > p
+f.value > c.target
+@end
+=== functions | Functions | guide
+## What a function is
+A function is a chain with a name, kept on a page of its own inside the same Blueprint. Call Function runs it. Use one when the same steps are needed from several places, and to split a crowded event graph into readable parts.
+## Make one
+- Click `+ Function` in the tab bar above the canvas. A new page opens with a Function Start node.
+- Double click the tab and type a name, such as `Hurt`.
+- Build the chain after Function Start.
+- Go back to the Event Graph tab, add Call Function and pick the name in its box.
+## Example
+Damage and spikes both call `Hurt`.
+@graph guide_function The event graph calls Hurt from two events
+e = event.damaged
+c1 = func.call function=Hurt
+s = event.overlapBegin tag=spikes
+c2 = func.call function=Hurt
+e > c1
+s > c2
+page Hurt
+f = func.entry
+a = num.add name=hp amount=-1
+r = entity.setTint color="255, 80, 80"
+w = flow.delay seconds=0.15
+n = entity.setTint color="255, 255, 255"
+f > a > r > w > n
+@end
+## Rules
+- A function uses the Blueprint's variables. It has no inputs or outputs of its own: set a variable before the call and read it inside.
+- Delay and tweens work inside a function. The caller's `then` does not wait for them.
+- A function may call another function. Functions that call each other in a circle with no wait in between do not compile. A function that calls itself after a Delay is allowed, and repeats.
+- A Delay inside a function is one timer for all its callers: a second call before the wait is over starts the wait again.
+- With many pages the tabs scroll: turn the mouse wheel over the tab bar. `+ Function` stays at the right end.
+- Renaming a page renames it on every Call Function. Deleting a page turns its callers red until you pick another.
+- Right click a tab to delete the page. The Event Graph cannot be deleted. Each page remembers its own pan and zoom.
+=== comments | Comment boxes | guide
+## What they are for
+A comment box is a titled frame behind a group of nodes. It says what the group does, and it moves the group as one. Comments are for you: they change nothing in the game.
+@graph guide_comments Two chains, each in a comment box
+b = event.beginPlay
+init = num.set name=hp value=3
+comment "Start with 3 hp" b
+e = event.overlapBegin tag=coin
+a = game.addNumber name=coins amount=1
+g = game.getNumber name=coins
+s = text.setNumber label=CoinLabel prefix="Coins: "
+comment "Count coins and show them" e
+b > init
+e > a > s
+g.value > s.value
+@end
+## Working with them
+| Do | How |
+| Make a box around the selected nodes | Press C, or click Comment in the top bar. |
+| Make an empty box | Press C with nothing selected. It appears at the mouse. |
+| Name it | Double click the title bar, type, press Enter. |
+| Move it with the nodes inside | Drag the title bar. |
+| Resize | Drag the bottom right corner. |
+| Delete only the box | Click its title bar, press Delete. The nodes stay. |
+- Every step can be undone with Ctrl+Z.
+- Comment boxes are part of Save as Image.
+=== button-blueprints | Button Blueprints | guide
+## A Blueprint on a button
+Select a Button that has no script and click New Blueprint in the Inspector. The Blueprint opens with two events: Begin Play, when the scene starts, and On Click.
+@graph guide_button A Play button
+kind Button
+c = event.click
+n = game.setNumber name=coins value=0
+f = scene.fadeTo scene=Level1 seconds=0.4
+c > n > f
+@end
+## What it can and cannot do
+A button is not an entity and has no Tick. The compiler says so, node by node, when a graph asks for something a button cannot do.
+| Works | Does not work |
+| Go To Scene, Fade To Scene, Restart Scene | Anything on "this entity": position, movement, animation |
+| Game numbers, flags, texts, Save, Load, Quit | Tick, timers, Delay, Cooldown, tweens |
+| Set Paused, sounds, labels, bars, other buttons | Per-object variables |
+| Send Message To Scene, Send Message to an entity found by name | Function pages that use any of the above |
+- Variables and function pages work as in any Blueprint.
+- While a button's script is a Blueprint, the Inspector's action list for the button is hidden: the Blueprint is the action.
+- To handle a button from an entity or scene Blueprint instead, use the Button Clicked event there.
+=== debugger | Watching a running game | guide
+## See the graph run
+Run the game with F5 and keep the Blueprint editor open. While the game runs:
+- Nodes glow as the game runs them, and the wires they ran along get thicker. The game runs the saved Blueprint, so the glow shows only while there are no unsaved changes: press Ctrl+S.
+- The Variables panel shows each variable's live value after an `=` sign.
+- The tabs work as usual: switch to a function page to watch it.
+## Pause and Step
+| Button | What it does |
+| Pause | Holds the game: scripts, movement and timers stand still, the picture stays. Click again to go on. |
+| Step | Runs exactly one frame and holds again. Step on a running game pauses it first. |
+Use Pause and Step to see in which order a chain runs and what a variable is after each frame.
+## Good to know
+- It needs a development run (F5) of a project built by this editor version. A released game carries none of it.
+- When several entities use the same Blueprint, the values shown are those of the one that ran last.
+- Entity variables are not shown. Lists show how many items they hold.
+- Closing the Blueprint editor or the editor itself lets a held game run on.
+- The buttons do nothing while no game is running. Closing a held game releases the Pause, so the next run starts normally.
+- While held, buttons on screen still react to clicks and sounds keep playing.

@@ -1,0 +1,127 @@
+### var.getFloat
+S: Reads a number variable.
+D: Create the variable in the Variables panel first, then drag or search for its Get node. The node is titled with the variable name, for example Get speed.
+D: Every entity running this Blueprint has its own copy. Variables start at their set value each time the scene loads.
+P value: The current number.
+U: One place to tune the speed
+T: The speed lives in a variable, so changing it does not mean hunting through the graph.
+G:
+var speed float 180
+t = event.tick
+g = var.getFloat:speed
+m = math.multiply
+v = vec.make
+mv = entity.moveBy
+g.value > m.a
+t.dt > m.b
+m.value > v.x
+v.value > mv.delta
+t > mv
+
+### var.setFloat
+S: Stores a number in a variable.
+D: The value stays until something sets it again, also across frames.
+P value: The number to store.
+U: Count the coins
+T: Each coin adds one to the coins variable and prints the total.
+G:
+var coins float 0
+e = event.overlapBegin tag=coin
+g = var.getFloat:coins
+a = math.add b=1
+s = var.setFloat:coins
+txt = string.fromFloat
+pr = debug.print
+e > s > pr
+g.value > a.a
+a.value > s.value
+g.value > txt.value
+txt.text > pr.message
+
+### var.getBool
+S: Reads a true or false variable.
+D: Use bool variables for states: has a key, is hurt, tower is built.
+P value: The stored state.
+U: A locked door
+T: The door only opens the next scene when hasKey is true.
+G:
+var hasKey bool false
+e = event.overlapBegin tag=door
+g = var.getBool:hasKey
+b = flow.branch
+go = scene.goTo scene=Level2
+e > b
+g.value > b.condition
+b.true > go
+
+### var.setBool
+S: Stores true or false in a variable.
+D: Type the value into the box or wire a condition into it.
+P value: The state to store.
+U: Pick up a key
+T: Touching the key remembers it and removes the key from the scene.
+G:
+var hasKey bool false
+e = event.overlapBegin tag=key
+s = var.setBool:hasKey value=true
+d = entity.destroyRef
+e > s > d
+e.other > d.target
+
+### var.getVec2
+S: Reads a position or direction variable.
+D: A Vector2 holds an x and a y together, such as a spawn point or a velocity.
+P value: The stored pair.
+U: Respawn at a checkpoint
+T: Pressing Backspace moves the entity back to the stored point.
+G:
+var checkpoint vec2 "100, 300"
+e = event.keyPressed key=KEY_BACKSPACE
+g = var.getVec2:checkpoint
+s = entity.setPosition
+e > s
+g.value > s.position
+
+### var.setVec2
+S: Stores an x, y pair in a variable.
+D: Wire a position into it to remember where something happened.
+P value: The pair to store.
+U: Save a checkpoint
+T: Touching a flag stores the current position as the checkpoint.
+G:
+var checkpoint vec2 "100, 300"
+e = event.overlapBegin tag=flag
+p = entity.getPosition
+s = var.setVec2:checkpoint
+a = audio.play sound=checkpoint
+e > s > a
+p.value > s.value
+
+### var.getString
+S: Reads a text variable.
+D: Text variables hold names and messages, for example the next scene to load.
+P value: The stored text.
+U: Data driven exit
+T: The exit loads whatever scene name the variable holds.
+G:
+var nextScene string Level2
+e = event.overlapBegin tag=exit
+g = var.getString:nextScene
+go = scene.goTo
+e > go
+g.value > go.scene
+
+### var.setString
+S: Stores text in a variable.
+D: Type the text or wire it from a text node.
+P value: The text to store.
+U: Remember which way you face
+T: Holding A or D records the animation name to play.
+G:
+var look string idle
+e = event.keyDown key=KEY_A
+s = var.setString:look value=walk_left
+g = var.getString:look
+an = anim.play
+e > s > an
+g.value > an.animation

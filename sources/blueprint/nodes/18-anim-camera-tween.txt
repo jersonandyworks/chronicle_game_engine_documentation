@@ -1,0 +1,237 @@
+### anim.playOnce
+S: Plays an animation state through one time.
+D: The state plays from its first frame to its last and stops there, whatever its Loop box says. On Animation Finished fires when it ends, which is the moment to go back to the idle animation or to remove the entity.
+D: Asked again while the same play is still running, it changes nothing. After it has ended it plays again.
+P animation: Name of the animation state. Click the box to pick from the open scene's states.
+N: Put it on an event, not on Tick. On Tick it starts again the moment it ends, so it loops.
+N: A Play Animation of another state on Tick replaces it on the next frame. Guard that Tick chain with a variable while the one-shot plays.
+U: An attack swing
+T: Pressing `fire` plays Attack once. When it ends the entity returns to Idle.
+G:
+e = event.actionPressed action=fire
+a = anim.playOnce animation=Attack
+f = event.animFinished
+i = anim.play animation=Idle
+e > a
+f > i
+
+### event.animFinished
+S: Starts a chain when this entity's animation reaches its end.
+D: Fires once for each play that ends: a Play Animation Once, or a state whose Loop box is off. A looping state never finishes, and a play that was replaced before its end does not fire.
+P animation: Name of the state that ended.
+U: Remove after the death animation
+T: At zero hp the entity plays Die once and is destroyed when the animation ends.
+G:
+e = event.damaged
+a = anim.playOnce animation=Die
+f = event.animFinished
+eq = string.equals b=Die
+b = flow.branch
+d = entity.destroy
+e > a
+f > b
+f.animation > eq.a
+eq.value > b.condition
+b.true > d
+
+### anim.frame
+S: Which frame of its animation the entity is showing.
+D: Use it to time something to the picture: a footstep sound on frame 2, a hit on the frame the sword is out.
+P frame: The current frame, counted from 0.
+P count: How many frames the state has.
+P finished: True once a state that does not loop has reached its last frame.
+U: Hit on the right frame
+T: While Attack plays, frame 3 applies damage to the nearest enemy, once per swing.
+G:
+t = event.tick
+f = anim.frame
+ge = math.greater b=2.5
+br = flow.branch
+once = flow.cooldown seconds=0.4
+n = entity.nearestWithTag tag=enemy
+d = msg.damage amount=1
+t > br
+f.frame > ge.a
+ge.value > br.condition
+br.true > once > d
+n.entity > d.target
+
+### anim.playDirectional
+S: Plays the up, down, left or right version of an animation from a direction.
+D: Give it a prefix such as `walk` and a direction, and it plays `walk_up`, `walk_down`, `walk_left` or `walk_right`: whichever the direction points at most. While the direction is zero it keeps the last facing, so a character that stops still looks the way it walked.
+D: Make the four states in the Animation dialog with exactly those names.
+P prefix: First part of the state names.
+P facing: The direction. Wire the `facing` output of Top-Down Movement or Grid Movement.
+N: A missing state prints one warning and the entity keeps the animation it had.
+U: A top-down walk in four directions
+T: Top-Down Movement moves the character and its facing picks the walk animation.
+G:
+t = event.tick
+a = input.actionAxis
+m = move.topDown
+p = anim.playDirectional prefix=walk
+t > m > p
+a.value > m.direction
+m.facing > p.facing
+
+### camera.setBounds
+S: Keeps the camera inside a rectangle of the world.
+D: The view never shows anything outside the rectangle, so the camera stops at the edges of the level. The same limits can be authored in the scene's camera settings; this node changes them while the game runs, for example per room.
+P left: Left edge, in world pixels.
+P top: Top edge.
+P right: Right edge.
+P bottom: Bottom edge.
+U: Lock the camera to a boss room
+T: Entering the room limits the camera to it.
+G:
+e = event.overlapBegin tag=player
+s = camera.setBounds left=2560 top=0 right=3840 bottom=720
+e > s
+
+### camera.clearBounds
+S: Lets the camera move freely again.
+D: Removes the limits set by Set Camera Bounds or by the scene's camera settings.
+U: Open the room again
+T: When the boss is destroyed it frees the camera. The boss sends itself `died` just before it is removed.
+G:
+e = event.message name=died
+c = camera.clearBounds
+e > c
+
+### entity.setScale
+S: Changes the size of this entity while the game runs.
+D: Multiplies the size the entity was authored with: 1 is its normal size, 2 twice as large, 0.5 half.
+P scale: The multiplier.
+N: The collision box keeps its size.
+U: Grow on a power-up
+T: Touching the mushroom makes the player one and a half times as large.
+G:
+e = event.overlapBegin tag=mushroom
+s = entity.setScale scale=1.5
+e > s
+
+### entity.getScale
+S: The entity's current size multiplier.
+P scale: 1 at normal size.
+D: Reads what Set Scale or Scale To last set.
+U: Print the scale
+T: Pressing G prints the current scale.
+G:
+e = event.keyPressed key=KEY_G
+g = entity.getScale
+t = string.fromFloat
+p = debug.print
+e > p
+g.scale > t.value
+t.text > p.message
+
+### tween.moveTo
+S: Moves this entity to a position over a time.
+D: A tween changes a value smoothly over a number of seconds. `then` continues at once, so the chain does not wait; `finished` runs on the frame the move ends.
+D: The easing shapes the motion: Linear is even, Ease Out starts fast and settles, Ease In starts slow, Ease In Out does both, Back overshoots a little, Bounce bounces at the end, Elastic wobbles.
+P target: Where to end, in world pixels.
+P seconds: How long it takes.
+P easing: The shape of the motion. Click the box to pick one.
+P finished: Runs when the move ends.
+N: The position is set directly, so the entity passes through walls. Use a movement node for anything that must collide.
+N: Starting another Move To or Move By on the same entity replaces this one, and its `finished` then does not run.
+U: A platform that slides out
+T: When the player steps on the switch, the platform glides to its open position and plays a sound on arrival.
+G:
+e = event.message name=open
+m = tween.moveTo target="640, 300" seconds=1 easing="Ease In Out"
+s = audio.play sound=Clunk
+e > m
+m.finished > s
+
+### tween.moveBy
+S: Moves this entity by an offset over a time.
+D: Like Move To, but relative to where the entity is when the node runs.
+P offset: How far to move, in pixels.
+P seconds: How long it takes.
+P easing: The shape of the motion.
+P finished: Runs when the move ends.
+N: Passes through walls, like Move To.
+U: A coin that hops
+T: On pickup the coin jumps up 40 pixels and is removed when it gets there.
+G:
+e = event.overlapBegin tag=player
+m = tween.moveBy offset="0, -40" seconds=0.25 easing="Ease Out"
+d = entity.destroy
+e > m
+m.finished > d
+
+### tween.rotateTo
+S: Turns this entity to an angle over a time.
+P degrees: The angle to end at.
+P seconds: How long it takes.
+P easing: The shape of the motion.
+P finished: Runs when the turn ends.
+D: Rotates from the current angle to the given one.
+U: A lever that tips over
+T: Touching the lever swings it to 45 degrees with a small overshoot.
+G:
+e = event.overlapBegin tag=player
+r = tween.rotateTo degrees=45 seconds=0.3 easing=Back
+e > r
+
+### tween.scaleTo
+S: Changes this entity's size over a time.
+P scale: The size multiplier to end at. 1 is normal size.
+P seconds: How long it takes.
+P easing: The shape of the motion.
+P finished: Runs when the change ends.
+D: The smooth version of Set Scale. The collision box keeps its size.
+U: Pop in
+T: A spawned pickup starts tiny and pops up to full size with a bounce.
+G:
+b = event.beginPlay
+z = entity.setScale scale=0.1
+s = tween.scaleTo scale=1 seconds=0.4 easing=Bounce
+b > z > s
+
+### tween.fadeTo
+S: Fades this entity in or out over a time.
+P alpha: How solid to end: 1 fully visible, 0 invisible.
+P seconds: How long it takes.
+P easing: The shape of the change.
+P finished: Runs when the fade ends.
+D: Changes the see-through part of the entity's tint. An entity at alpha 0 is still there: destroy it on `finished` if it should be gone.
+U: A ghost that fades away
+T: On damage the ghost fades out in half a second and is then destroyed.
+G:
+e = event.damaged
+f = tween.fadeTo alpha=0 seconds=0.5
+d = entity.destroy
+e > f
+f.finished > d
+
+### tween.number
+S: Runs a number from one value to another over a time.
+P from: The start value.
+P to: The end value.
+P seconds: How long it takes.
+P easing: The shape of the change.
+P value: The number right now. Read it on Tick while the tween runs.
+P finished: Runs when the end value is reached.
+D: Changes nothing by itself: wire `value` into whatever should change, such as a bar, a light's intensity or a sound's volume. Any number of these can run side by side.
+U: A bar that fills smoothly
+T: Begin Play starts a two second run from 0 to 100, and Tick shows it on a bar.
+G:
+b = event.beginPlay
+n = tween.number from=0 to=100 seconds=2 easing="Ease Out"
+t = event.tick
+s = bar.setValue bar=LoadBar max=100
+b > n
+t > s
+n.value > s.value
+
+### tween.stop
+S: Stops every tween running on this entity.
+D: Move, rotate, scale and fade tweens stop where they are. Their `finished` chains do not run.
+U: Freeze on a hit
+T: Damage stops whatever the entity was tweening.
+G:
+e = event.damaged
+s = tween.stop
+e > s

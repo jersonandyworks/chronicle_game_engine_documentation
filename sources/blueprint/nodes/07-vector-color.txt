@@ -1,0 +1,203 @@
+### vec.make
+S: Builds an x, y pair from two numbers.
+D: Positions, directions and velocities are all Vector2. x grows to the right, y grows downward.
+P x: Horizontal part.
+P y: Vertical part.
+P value: The pair.
+U: Launch upward
+T: Touching a spring sets an upward velocity of 600.
+G:
+e = event.overlapBegin tag=spring
+v = vec.make y=-600
+s = body.setVelocity
+e > s
+v.value > s.velocity
+
+### vec.break
+S: Splits a Vector2 into x and y.
+D: The reverse of Make Vector2.
+P v: The pair.
+P x: Horizontal part.
+P y: Vertical part.
+U: Feed the platformer only the horizontal input
+T: Input Axis gives a pair, the platformer wants one number.
+G:
+t = event.tick
+ax = input.axis
+br = vec.break
+mv = move.platformer
+t > mv
+ax.value > br.v
+br.x > mv.move
+
+### vec.add
+S: Adds two pairs.
+D: x is added to x and y to y. Use it to offset a position.
+P a: First pair.
+P b: Second pair.
+P value: The sum.
+U: Effect above the head
+T: The sparkle appears 32 pixels above the entity.
+G:
+e = event.keyPressed key=KEY_H
+p = entity.getPosition
+o = vec.make y=-32
+a = vec.add
+s = fx.spawn effect="Pickup Sparkle"
+e > s
+p.value > a.a
+o.value > a.b
+a.value > s.position
+
+### vec.subtract
+S: a minus b.
+D: The result points from b to a, which gives the direction between two things.
+P a: Destination.
+P b: Origin.
+P value: a - b.
+U: Chase the player
+T: An enemy walks toward the entity named player.
+G:
+t = event.tick
+target = entity.positionOf entity=player
+p = entity.getPosition
+d = vec.subtract
+n = vec.normalize
+mv = move.topDown maxSpeed=70
+t > mv
+target.value > d.a
+p.value > d.b
+d.value > n.v
+n.value > mv.direction
+
+### vec.scale
+S: Multiplies both parts of a pair by a number.
+D: Make a direction longer or shorter, or turn speed into movement with dt.
+P v: The pair.
+P s: The factor.
+P value: The scaled pair.
+U: Drift in a direction
+T: The entity drifts along a stored direction at 50 pixels per second.
+G:
+var dir vec2 "1, 0"
+t = event.tick
+g = var.getVec2:dir
+m = math.multiply a=50
+sc = vec.scale
+mv = entity.moveBy
+t > mv
+t.dt > m.b
+g.value > sc.v
+m.value > sc.s
+sc.value > mv.delta
+
+### vec.normalize
+S: Same direction, length 1.
+D: Use it before multiplying by a speed. A zero vector stays zero.
+P v: Any pair.
+P value: The unit direction.
+U: Aim at the mouse
+T: The entity moves toward the cursor at a constant 120 pixels per second.
+G:
+t = event.tick
+m = input.mousePosition
+p = entity.getPosition
+d = vec.subtract
+n = vec.normalize
+k = math.multiply a=120
+sc = vec.scale
+mv = entity.moveBy
+t > mv
+m.world > d.a
+p.value > d.b
+d.value > n.v
+t.dt > k.b
+n.value > sc.v
+k.value > sc.s
+sc.value > mv.delta
+
+### vec.distance
+S: How far apart two points are.
+D: The result is in world pixels.
+P a: First point.
+P b: Second point.
+P value: The distance.
+U: Click on this entity
+T: A click within 32 pixels of the entity counts as clicking it.
+G:
+e = event.mousePressed
+m = input.mousePosition
+p = entity.getPosition
+d = vec.distance
+c = math.less b=32
+b = flow.branch
+s = fx.spawn effect=Magic
+e > b
+m.world > d.a
+p.value > d.b
+d.value > c.a
+c.value > b.condition
+b.true > s
+p.value > s.position
+
+### vec.length
+S: The size of a Vector2.
+D: Applied to a velocity it gives the speed.
+P v: The pair.
+P value: Its length.
+U: Dust only when running fast
+T: A footstep puff appears four times a second while the speed is above 150.
+G:
+e = event.timer seconds=0.25
+v = body.getVelocity
+ln = vec.length
+c = math.greater b=150
+b = flow.branch
+p = entity.getPosition
+s = fx.spawn effect="Footstep Puff"
+e > b
+v.value > ln.v
+ln.value > c.a
+c.value > b.condition
+b.true > s
+p.value > s.position
+
+### vec.moveToward
+S: Steps a point toward a target without overshooting.
+D: Moves along the straight line by at most maxDelta.
+P current: Starting point.
+P target: Destination.
+P maxDelta: Largest step.
+P value: The new point.
+U: A coin magnet
+T: The coin flies toward the player at 260 pixels per second.
+G:
+t = event.tick
+p = entity.getPosition
+pl = entity.positionOf entity=player
+k = math.multiply a=260
+mt = vec.moveToward
+s = entity.setPosition
+t > s
+p.value > mt.current
+pl.value > mt.target
+t.dt > k.b
+k.value > mt.maxDelta
+mt.value > s.position
+
+### color.make
+S: Builds a colour from red, green, blue and alpha.
+D: Each channel runs from 0 to 255. Values outside are limited to that range.
+P r: Red.
+P g: Green.
+P b: Blue.
+P a: Opacity.
+P value: The colour.
+U: Turn a lamp red as a warning
+T: Touching the danger zone colours the lamp red.
+G:
+e = event.overlapBegin tag=danger
+c = color.make r=255 g=40 b=40
+s = light.setColor light=lamp
+e > s
+c.value > s.color

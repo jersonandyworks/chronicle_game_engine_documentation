@@ -1,0 +1,233 @@
+=== movement | 1. Movement | example
+## What you build
+A player that walks, jumps, faces the way it moves, animates, and is followed by the camera. One Blueprint on one entity.
+## Scene setup
+| Thing | Settings |
+| Tile map | Paint ground with tiles whose collision kind is solid. Add a few one-way tiles as platforms. |
+| Entity player | Inspector: Collision box on, Fit to sprite, New Blueprint. |
+| Animations | Two states on the player: idle and walk. |
+| Sounds | None needed yet. |
+All the graphs on this page go into the same event graph. Several Tick nodes are allowed.
+## Start of the level
+@graph plat_start Camera and jump feel
+e = event.beginPlay
+c = camera.followSelf
+o = move.platformerOptions jumps=1 coyoteTime=0.12 jumpBuffer=0.12
+e > c > o
+@end
+## Walk and jump
+@graph plat_move A and D walk, space jumps
+t = event.tick
+ax = input.axis
+br = vec.break
+k = input.isKeyDown key=KEY_SPACE
+mv = move.platformer
+t > mv
+ax.value > br.v
+br.x > mv.move
+k.value > mv.jump
+@end
+## Face the way you move
+@graph plat_flip Mirror the sprite from the velocity
+t = event.tick
+v = body.getVelocity
+br = vec.break
+c = math.less b=-1
+b = flow.branch
+l = entity.setFlip flipX=true
+c2 = math.greater b=1
+b2 = flow.branch
+r = entity.setFlip flipX=false
+t > b
+v.value > br.v
+br.x > c.a
+c.value > b.condition
+b.true > l
+b.false > b2
+br.x > c2.a
+c2.value > b2.condition
+b2.true > r
+@end
+## Walk and idle animation
+@graph plat_anim Choose the animation from the speed
+t = event.tick
+v = body.getVelocity
+br = vec.break
+ab = math.abs
+c = math.greater b=10
+b = flow.branch
+w = anim.play animation=walk
+i = anim.play animation=idle
+t > b
+v.value > br.v
+br.x > ab.a
+ab.value > c.a
+c.value > b.condition
+b.true > w
+b.false > i
+@end
+## Fall out of the level
+@graph plat_fall Return to the start below y 900
+t = event.tick
+p = entity.getPosition
+br = vec.break
+c = math.less a=900
+b = flow.branch
+s = entity.setPosition position="100, 300"
+v = body.setVelocity
+t > b
+p.value > br.v
+br.y > c.b
+c.value > b.condition
+b.true > s > v
+@end
+## Try it
+Press Ctrl+S, then F5. Walk with A and D, jump with space. Change the start position in the last graph to match your level.
+
+=== power-ups | 2. Power-ups | example
+## What you build
+Three pickups for the player from the Movement page: coins with a score, a speed boost, and a temporary double jump.
+## Scene setup
+| Thing | Settings |
+| Coin entities | Collision box on, Sensor ticked, Tags coin |
+| Speed pickup | Collision box on, Sensor ticked, Tags speed |
+| Jump pickup | Collision box on, Sensor ticked, Tags doublejump |
+| UI button hud | Used as the score label |
+| Sounds | coin, powerup |
+| Player variables | score (number, 0), bonus (number, 0) |
+The pickups need no script. Everything is in the player's Blueprint.
+## Coins and score
+@graph pow_coin Collect, count and show
+var score float 0
+e = event.overlapBegin tag=coin
+d = entity.destroyRef
+g = var.getFloat:score
+a = math.add b=1
+s = var.setFloat:score
+a2 = audio.play sound=coin
+n = string.fromFloat
+j = string.append a="Coins "
+l = button.setLabel button=hud
+e > d > s > a2 > l
+e.other > d.target
+g.value > a.a
+a.value > s.value
+g.value > n.value
+n.text > j.b
+j.text > l.text
+@end
+## Speed boost
+Replace the walk graph from the Movement page with this one, so that max speed reads the bonus.
+@graph pow_move Max speed is 220 plus bonus
+var bonus float 0
+t = event.tick
+ax = input.axis
+br = vec.break
+k = input.isKeyDown key=KEY_SPACE
+g = var.getFloat:bonus
+a = math.add a=220
+mv = move.platformer
+t > mv
+ax.value > br.v
+br.x > mv.move
+k.value > mv.jump
+g.value > a.b
+a.value > mv.maxSpeed
+@end
+@graph pow_speed Five seconds of extra speed
+var bonus float 0
+e = event.overlapBegin tag=speed
+d = entity.destroyRef
+s = var.setFloat:bonus value=150
+a = audio.play sound=powerup
+w = flow.delay seconds=5
+r = var.setFloat:bonus value=0
+e > d > s > a > w > r
+e.other > d.target
+@end
+## Double jump for eight seconds
+@graph pow_jump Platformer Options sets two jumps, then one again
+e = event.overlapBegin tag=doublejump
+d = entity.destroyRef
+on = move.platformerOptions jumps=2
+a = audio.play sound=powerup
+w = flow.delay seconds=8
+off = move.platformerOptions jumps=1
+e > d > on > a > w > off
+e.other > d.target
+@end
+## Notes
+- Picking up a second boost while one is running does not extend it. Delay ignores a new trigger while it waits.
+- Platformer Options writes every setting. If you changed coyoteTime on Begin Play, set the same value in these two nodes.
+
+=== effects | 3. Effects | example
+## What you build
+Game feel for the same player: jump puff, landing dust, hazard feedback with screen shake, and a lantern in the dark.
+## Scene setup
+| Thing | Settings |
+| Tile map | Some tiles with collision kind damage, used as spikes |
+| Point light lantern | Any position, it will follow the player |
+| Sounds | jump, land, hurt |
+| Player variable | wasOnFloor (true or false, true) |
+## Jump puff
+@graph fx_jump Sound and dust when you leave the ground
+e = event.keyPressed key=KEY_SPACE
+f = body.onFloor
+b = flow.branch
+a = audio.play sound=jump
+p = entity.getPosition
+s = fx.spawn effect="Footstep Puff"
+e > b
+f.value > b.condition
+b.true > a > s
+p.value > s.position
+@end
+## Landing dust
+@graph fx_land Fires on the frame the player touches down
+var wasOnFloor bool true
+t = event.tick
+q = flow.sequence
+f = body.onFloor
+w = var.getBool:wasOnFloor
+nw = logic.not
+an = logic.and
+b = flow.branch
+p = entity.getPosition
+s = fx.spawn effect="Footstep Puff"
+a = audio.play sound=land
+set = var.setBool:wasOnFloor
+t > q
+q.then0 > b
+q.then1 > set
+f.value > an.a
+w.value > nw.a
+nw.value > an.b
+an.value > b.condition
+b.true > s > a
+p.value > s.position
+f.value > set.value
+@end
+## Spikes
+@graph fx_spikes Flash, shake, sound, then back to the start
+t = event.tick
+q = tile.isTouchingKind
+b = flow.branch
+c = flow.cooldown seconds=1
+p = entity.getPosition
+s = fx.spawn effect="Hit Flash"
+k = camera.shake amplitude=8 seconds=0.3
+a = audio.play sound=hurt
+m = entity.setPosition position="100, 300"
+v = body.setVelocity
+t > b
+q.damage > b.condition
+b.true > c > s > k > a > m > v
+p.value > s.position
+@end
+## Night and lantern
+@graph fx_night The level darkens and the player carries a light
+e = event.beginPlay
+d = ambient.fade from=0 to=75 seconds=4
+l = light.followSelf light=lantern
+e > d > l
+@end

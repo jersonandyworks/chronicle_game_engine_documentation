@@ -1,0 +1,125 @@
+### flow.branch
+S: Runs one of two chains depending on a true or false value.
+D: The if statement of Blueprint. The true output runs when the condition holds, otherwise the false output runs.
+P condition: The value to test.
+P true: Runs when the condition is true.
+P false: Runs when it is false.
+U: Face the direction of travel
+T: While A is held the sprite is mirrored, otherwise it faces right.
+G:
+t = event.tick
+k = input.isKeyDown key=KEY_A
+b = flow.branch
+l = entity.setFlip flipX=true
+r = entity.setFlip flipX=false
+t > b
+k.value > b.condition
+b.true > l
+b.false > r
+
+### flow.sequence
+S: Runs two chains one after the other.
+D: An exec output can only be wired to one node. Sequence gives you two: then0 runs completely first, then then1. Chain several Sequences for more.
+P then0: Runs first.
+P then1: Runs second, in the same frame.
+U: Keep movement and animation on separate chains
+T: One Tick drives two tidy chains: movement, then animation.
+G:
+t = event.tick
+q = flow.sequence
+ax = input.axis
+br = vec.break
+mv = move.platformer
+an = anim.play animation=walk
+t > q
+q.then0 > mv
+q.then1 > an
+ax.value > br.v
+br.x > mv.move
+
+### flow.doOnce
+S: Lets the chain through the first time only.
+D: After the first pass it blocks forever, until the scene restarts. Handy inside Tick or an overlap event that can fire many times.
+N: The memory belongs to this node on this entity. Two Do Once nodes are independent.
+U: Greet the player one time
+T: The first time the player touches a sign, a sound plays. Later visits stay silent.
+G:
+e = event.overlapBegin tag=sign
+d = flow.doOnce
+a = audio.play sound=hello
+e > d > a
+
+### flow.cooldown
+S: Lets the chain through at most once every N seconds.
+D: A rate limit. The first attempt passes immediately, then further attempts are ignored until the time is over. Nothing is queued.
+P seconds: The minimum time between two passes.
+N: Cooldown does not wait and then run. To do something later use Delay.
+U: Limit the fire rate
+T: Holding space fires at most four shots per second.
+G:
+e = event.keyDown key=KEY_SPACE
+c = flow.cooldown seconds=0.25
+a = audio.play sound=shoot
+p = entity.getPosition
+s = fx.spawn effect="Muzzle Flash"
+e > c > a > s
+p.value > s.position
+
+### flow.flipFlop
+S: Alternates between two outputs each time it runs.
+D: The first run takes output a, the second b, the third a again.
+P a: Runs on odd passes.
+P b: Runs on even passes.
+U: Toggle a lamp with one key
+T: Pressing L switches the lamp on, pressing again switches it off.
+G:
+e = event.keyPressed key=KEY_L
+f = flow.flipFlop
+on = light.setEnabled light=lamp on=true
+off = light.setEnabled light=lamp on=false
+e > f
+f.a > on
+f.b > off
+
+### flow.forLoop
+S: Runs a chain once for every whole number from first to last.
+D: Both ends are included, and the decimals of first and last are dropped. All passes happen within one frame. When the loop is done, completed runs.
+P first: First index.
+P last: Last index, included.
+P index: The current number. Readable only inside body.
+P body: Runs once per number.
+P completed: Runs after the last pass.
+N: A Delay inside a loop body does not wait between passes.
+U: A row of five sparkles
+T: Pressing G spawns five effects, 40 pixels apart, to the right of the entity.
+G:
+e = event.keyPressed key=KEY_G
+f = flow.forLoop first=1 last=5
+m = math.multiply b=40
+v = vec.make
+p = entity.getPosition
+a = vec.add
+s = fx.spawn effect=Sparks
+e > f
+f.body > s
+f.index > m.a
+m.value > v.x
+p.value > a.a
+v.value > a.b
+a.value > s.position
+
+### flow.delay
+S: Waits a number of seconds, then continues the chain.
+D: The chain stops here and resumes later. Other events and Tick keep running in the meantime.
+D: A wait already in progress is not restarted: triggering the node again while it waits changes nothing.
+P seconds: How long to wait, in game time.
+N: After a Delay you cannot read dt, other or a loop index. Store what you need in a variable first.
+U: A power-up that wears off
+T: Touching a powerup raises the speed bonus. Five seconds later it returns to zero.
+G:
+var bonus float 0
+e = event.overlapBegin tag=powerup
+on = var.setFloat:bonus value=150
+w = flow.delay seconds=5
+off = var.setFloat:bonus value=0
+e > on > w > off

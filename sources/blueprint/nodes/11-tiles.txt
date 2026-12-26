@@ -1,0 +1,152 @@
+### tile.kindAt
+S: What kind of tile is at a point.
+D: Reports the collision kind set in the Tile Map editor: solid, one-way or damage.
+P position: World point to test.
+P solid: There is a solid tile there.
+P oneWay: There is a one-way platform there.
+P damage: There is a damage tile there.
+N: Hidden tile layers are not part of the built game.
+U: Turn before hitting a wall
+T: Look 24 pixels ahead and reverse if there is a wall.
+G:
+var dir float 1
+t = event.tick
+p = entity.getPosition
+g = var.getFloat:dir
+m = math.multiply b=24
+v = vec.make
+a = vec.add
+k = tile.kindAt
+b = flow.branch
+n = math.negate
+s = var.setFloat:dir
+t > b
+g.value > m.a
+m.value > v.x
+p.value > a.a
+v.value > a.b
+a.value > k.position
+k.solid > b.condition
+b.true > s
+g.value > n.a
+n.value > s.value
+
+### tile.propAt
+S: Reads a tile property at a point.
+D: Properties are the key and value pairs you give tiles in the Tile Map editor.
+P position: World point.
+P key: Property name.
+P value: Its value, or empty text.
+P found: True if the tile has that property.
+U: Read a sign tile
+T: Pressing E prints the message stored on the tile you stand on.
+G:
+e = event.keyPressed key=KEY_E
+p = entity.getPosition
+tp = tile.propAt key=message
+b = flow.branch
+pr = debug.print
+e > b
+p.value > tp.position
+tp.found > b.condition
+b.true > pr
+tp.value > pr.message
+
+### tile.numberAt
+S: Reads a tile property as a number.
+D: For properties like speed = 90. The fallback is used when the tile has no such property or it is not a number.
+P position: World point.
+P key: Property name.
+P fallback: Used when missing.
+P value: The number.
+U: Conveyor belt
+T: Tiles with push = 80 carry you along.
+G:
+t = event.tick
+p = entity.getPosition
+down = vec.make y=20
+a = vec.add
+n = tile.numberAt key=push fallback=0
+m = math.multiply
+v = vec.make
+mv = body.move
+t > mv
+p.value > a.a
+down.value > a.b
+a.value > n.position
+n.value > m.a
+t.dt > m.b
+m.value > v.x
+v.value > mv.delta
+
+### tile.touchingProp
+S: A property of a tile your collision box touches.
+D: Looks a few pixels beyond the box, so a wall you lean on counts. Returns the value from the first touched tile that has the key.
+P key: Property name.
+P value: The value, or empty.
+P found: True if any touched tile has it.
+U: Surface sounds
+T: Print what material you are touching.
+G:
+e = event.timer seconds=0.5
+tp = tile.touchingProp key=material
+b = flow.branch
+pr = debug.print
+e > b
+tp.found > b.condition
+b.true > pr
+tp.value > pr.message
+
+### tile.isTouching
+S: True while touching a tile with a given property value.
+D: The quickest way to ask: am I touching a tile where key equals value?
+P key: Property name.
+P value: Value it must equal exactly.
+P touching: True if so.
+U: Lava hurts
+T: Touching type = lava shakes the screen, at most twice a second.
+G:
+t = event.tick
+q = tile.isTouching key=type value=lava
+b = flow.branch
+c = flow.cooldown seconds=0.5
+s = camera.shake amplitude=5 seconds=0.2
+t > b
+q.touching > b.condition
+b.true > c > s
+
+### tile.isTouchingKind
+S: True while touching a solid, one-way or damage tile.
+D: Uses the collision kind of the tiles, no properties needed.
+P solid: Touching solid.
+P oneWay: Touching a one-way platform.
+P damage: Touching a damage tile.
+U: Spikes send you back
+T: Any damage tile returns the player to the start.
+G:
+t = event.tick
+q = tile.isTouchingKind
+b = flow.branch
+s = entity.setPosition position="100, 300"
+a = audio.play sound=hurt
+t > b
+q.damage > b.condition
+b.true > s > a
+
+### tile.breakTouching
+S: Removes the touched tiles that match a property.
+D: Breakable blocks and collectable tiles. The tile stops being drawn and loses collision and properties until the scene reloads.
+P key: Property name.
+P value: Value to match.
+P count: How many tiles broke.
+P broke: True if at least one broke.
+U: Collect coin tiles
+T: Tiles with pickup = coin disappear on contact and play a sound.
+G:
+t = event.tick
+br = tile.breakTouching key=pickup value=coin
+b = flow.branch
+a = audio.play sound=coin
+t > br > b
+br.broke > b.condition
+b.true > a

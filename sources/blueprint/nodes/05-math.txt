@@ -1,0 +1,368 @@
+### math.add
+S: a plus b.
+D: Adds two numbers. Unwired inputs use the value typed in their box.
+P a: First number.
+P b: Second number.
+P value: The sum.
+U: Add a speed bonus
+T: Max speed is 220 plus whatever the bonus variable holds.
+G:
+var bonus float 0
+t = event.tick
+g = var.getFloat:bonus
+a = math.add a=220
+mv = move.platformer
+t > mv
+g.value > a.b
+a.value > mv.maxSpeed
+
+### math.subtract
+S: a minus b.
+D: Subtracts b from a.
+P a: Number to subtract from.
+P b: Number to take away.
+P value: The difference.
+U: Lose health
+T: Each hit removes 25 health.
+G:
+var health float 100
+e = event.overlapBegin tag=enemy
+g = var.getFloat:health
+m = math.subtract b=25
+s = var.setFloat:health
+e > s
+g.value > m.a
+m.value > s.value
+
+### math.multiply
+S: a times b.
+D: Multiplies two numbers. The most common use is speed times dt. b starts at 1.
+P a: First factor.
+P b: Second factor.
+P value: The product.
+U: Frame rate independent spin
+T: 90 degrees per second, whatever the frame rate.
+G:
+t = event.tick
+m = math.multiply a=90
+r = entity.getRotation
+a = math.add
+s = entity.setRotation
+t > s
+t.dt > m.b
+r.value > a.a
+m.value > a.b
+a.value > s.degrees
+
+### math.divide
+S: a divided by b.
+D: Dividing by zero gives 0 instead of breaking the game.
+P a: Number to divide.
+P b: Divisor.
+P value: The quotient, or 0 when b is 0.
+U: Show seconds as minutes
+T: Prints the minutes played, every ten seconds.
+G:
+e = event.timer seconds=10
+s = time.seconds
+d = math.divide b=60
+txt = string.fromFloat
+pr = debug.print
+e > pr
+s.seconds > d.a
+d.value > txt.value
+txt.text > pr.message
+
+### math.negate
+S: Flips the sign of a number.
+D: Turns 5 into -5 and -5 into 5. Handy for reversing a direction.
+P a: Input number.
+P value: The negated number.
+U: Reverse direction at a bumper
+T: Touching something tagged bumper flips the direction variable from 1 to -1 and back.
+G:
+var dir float 1
+e = event.overlapBegin tag=bumper
+g = var.getFloat:dir
+n = math.negate
+s = var.setFloat:dir
+e > s
+g.value > n.a
+n.value > s.value
+
+### math.greater
+S: True when a is greater than b.
+D: A comparison that feeds Branch or any bool input.
+P a: Left side.
+P b: Right side.
+P value: a > b.
+U: Win at ten coins
+T: Once the coin count passes 9, the win scene loads.
+G:
+var coins float 0
+t = event.tick
+g = var.getFloat:coins
+c = math.greater b=9
+b = flow.branch
+go = scene.goTo scene=Win
+t > b
+g.value > c.a
+c.value > b.condition
+b.true > go
+
+### math.less
+S: True when a is less than b.
+D: The mirror of Greater.
+P a: Left side.
+P b: Right side.
+P value: a < b.
+U: Fell out of the level
+T: If the entity drops below y 900, it goes back to the start.
+G:
+t = event.tick
+p = entity.getPosition
+br = vec.break
+c = math.less a=900
+b = flow.branch
+s = entity.setPosition position="100, 300"
+t > b
+p.value > br.v
+br.y > c.b
+c.value > b.condition
+b.true > s
+
+### math.lessEqual
+S: True when a is less than or equal to b.
+D: Use it for "ran out" checks, where reaching exactly zero counts.
+P a: Left side.
+P b: Right side.
+P value: a <= b.
+U: Game over at zero lives
+T: After losing a life, a count of zero or less loads the game over scene.
+G:
+var lives float 3
+e = event.overlapBegin tag=enemy
+g = var.getFloat:lives
+m = math.subtract b=1
+s = var.setFloat:lives
+c = math.lessEqual b=0
+b = flow.branch
+go = scene.goTo scene=GameOver
+e > s > b
+g.value > m.a
+m.value > s.value
+g.value > c.a
+c.value > b.condition
+b.true > go
+
+### math.clamp
+S: Keeps a number between a minimum and a maximum.
+D: Values below min become min, values above max become max.
+P value: Number to limit.
+P min: Lowest result.
+P max: Highest result.
+P result: The limited number.
+U: Health that cannot pass 100
+T: A medkit adds 40 health but never goes over the maximum.
+G:
+var health float 80
+e = event.overlapBegin tag=medkit
+g = var.getFloat:health
+a = math.add b=40
+c = math.clamp min=0 max=100
+s = var.setFloat:health
+e > s
+g.value > a.a
+a.value > c.value
+c.result > s.value
+
+### math.random
+S: A random number between min and max.
+D: A new number is picked each time the value is read. Store it in a variable if several nodes must see the same one.
+P min: Lower end.
+P max: Upper end.
+P value: The random number.
+U: Start at a random time
+T: Each enemy waits between 0 and 8 seconds before it starts walking, so they do not arrive together.
+G:
+e = event.beginPlay
+r = math.random min=0 max=8
+w = flow.delay
+go = entity.travel road=path speed=60
+e > w > go
+r.value > w.seconds
+
+### math.select
+S: Picks one of two numbers based on a condition.
+D: Returns a when the condition is true, otherwise b. It saves a Branch with two Set nodes.
+P condition: The test.
+P a: Result when true.
+P b: Result when false.
+P value: The chosen number.
+U: Sprint key
+T: Holding Shift raises top speed from 200 to 320.
+G:
+t = event.tick
+k = input.isKeyDown key=KEY_LEFT_SHIFT
+sel = math.select a=320 b=200
+ax = input.axis
+mv = move.topDown
+t > mv
+k.value > sel.condition
+sel.value > mv.maxSpeed
+ax.value > mv.direction
+
+### math.moveToward
+S: Steps a number toward a target without overshooting.
+D: current moves by at most maxDelta toward target and lands on it exactly. With maxDelta = rate times dt you get a steady ramp.
+P current: Starting number.
+P target: Where it should end up.
+P maxDelta: Largest step this time. Zero or less keeps current.
+P value: The new number.
+U: Smoothly charge a meter
+T: While C is held the charge climbs 50 per second up to 100.
+G:
+var charge float 0
+e = event.keyDown key=KEY_C
+g = var.getFloat:charge
+m = math.multiply a=50
+mt = math.moveToward target=100
+s = var.setFloat:charge
+e > s
+e.dt > m.b
+g.value > mt.current
+m.value > mt.maxDelta
+mt.value > s.value
+
+### math.abs
+S: The value without its sign.
+D: Turns negative numbers positive. Use it to ask how fast regardless of direction.
+P a: Input number.
+P value: The absolute value.
+U: Play walk only while moving
+T: The walk animation plays when horizontal speed is above 10 in either direction.
+G:
+t = event.tick
+v = body.getVelocity
+br = vec.break
+ab = math.abs
+c = math.greater b=10
+b = flow.branch
+w = anim.play animation=walk
+i = anim.play animation=idle
+t > b
+v.value > br.v
+br.x > ab.a
+ab.value > c.a
+c.value > b.condition
+b.true > w
+b.false > i
+
+### math.sign
+S: -1, 0 or 1 depending on the sign of a number.
+D: Keeps only the direction of a value.
+P a: Input number.
+P value: -1 for negative, 0 for zero, 1 for positive.
+U: Knock back away from a hazard
+T: The push goes left when you are left of the spikes and right when you are right of them.
+G:
+e = event.overlapBegin tag=spike
+p = entity.getPosition
+o = entity.positionOfRef
+d = vec.subtract
+br = vec.break
+sg = math.sign
+m = math.multiply b=300
+v = vec.make y=-350
+s = body.setVelocity
+e > s
+p.value > d.a
+e.other > o.target
+o.value > d.b
+d.value > br.v
+br.x > sg.a
+sg.value > m.a
+m.value > v.x
+v.value > s.velocity
+
+### math.min
+S: The smaller of two numbers.
+D: Also works as an upper limit: Min(value, 100) never goes above 100.
+P a: First number.
+P b: Second number.
+P value: The smaller one.
+U: Cap a combo multiplier
+T: The combo grows with every hit but stops at 5.
+G:
+var combo float 1
+e = event.overlapBegin tag=enemy
+g = var.getFloat:combo
+a = math.add b=1
+mn = math.min b=5
+s = var.setFloat:combo
+e > s
+g.value > a.a
+a.value > mn.a
+mn.value > s.value
+
+### math.max
+S: The larger of two numbers.
+D: Also works as a lower limit: Max(value, 0) never goes below zero.
+P a: First number.
+P b: Second number.
+P value: The larger one.
+U: Fuel that stops at zero
+T: Holding space burns 20 fuel per second and never goes negative.
+G:
+var fuel float 100
+e = event.keyDown key=KEY_SPACE
+g = var.getFloat:fuel
+m = math.multiply a=20
+su = math.subtract
+mx = math.max b=0
+s = var.setFloat:fuel
+e > s
+e.dt > m.b
+g.value > su.a
+m.value > su.b
+su.value > mx.a
+mx.value > s.value
+
+### math.lerp
+S: Blends from a to b by the fraction t.
+D: t = 0 gives a, t = 1 gives b, t = 0.5 gives the middle. t is not limited to that range.
+P a: Start value.
+P b: End value.
+P t: Fraction between them.
+P value: The blended number.
+U: Zoom with your speed
+T: The camera zoom eases from 2.0 when standing to 1.4 at full speed.
+G:
+t = event.tick
+v = body.getVelocity
+ln = vec.length
+d = math.divide b=220
+l = math.lerp a=2 b=1.4
+z = camera.setZoom
+t > z
+v.value > ln.v
+ln.value > d.a
+d.value > l.t
+l.value > z.zoom
+
+### time.seconds
+S: Seconds since the game started.
+D: A running clock. It keeps counting across scene changes.
+P seconds: Time since start.
+U: Show a survival timer
+T: Every second the label shows how long the game has run.
+G:
+e = event.timer seconds=1
+s = time.seconds
+n = string.fromFloat
+j = string.append a="Time: "
+l = button.setLabel button=hud
+e > l
+s.seconds > n.value
+n.text > j.b
+j.text > l.text

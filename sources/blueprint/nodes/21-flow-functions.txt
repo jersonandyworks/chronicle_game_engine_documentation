@@ -1,0 +1,132 @@
+### flow.switchText
+S: Runs one of several chains, chosen by a text.
+D: Compares the value with the cases `a`, `b`, `c` and `d`, in that order, and runs the output of the first one that is equal. When none is, `else` runs. It replaces a ladder of Equals and Branch nodes.
+D: The usual use is a state: keep a text variable such as `state` with the values `idle`, `chase` and `attack`, and let each output hold what the entity does in that state.
+P value: The text to look at.
+P a: First case.
+P b: Second case.
+P c: Third case.
+P d: Fourth case. Leave it empty when not needed.
+P isA: Runs when the value equals `a`.
+P isB: Runs when the value equals `b`.
+P isC: Runs when the value equals `c`.
+P isD: Runs when the value equals `d`.
+P else: Runs when no case is equal.
+N: Upper and lower case count: `Idle` is not `idle`.
+U: An enemy with three states
+T: Every frame the enemy acts by its `state`: it stands, chases the player or plays its attack.
+G:
+var state string idle
+t = event.tick
+g = var.getString:state
+s = flow.switchText
+i = anim.play animation=Idle
+f = entity.find entity=Player
+c = ai.moveToward speed=90
+a = anim.play animation=Attack
+t > s
+g.value > s.value
+s.isA > i
+s.isB > c
+s.isC > a
+f.value > c.target
+
+### var.getEntity
+S: Reads an entity reference kept in a variable.
+D: An entity variable remembers one entity: a target, the owner of a bullet, the door a lever opens. It holds a reference, not a copy. When that entity is destroyed the variable reads as none, and every node given none does nothing.
+P value: The entity, or none.
+U: Keep hitting the same target
+T: The first enemy that enters the box becomes the target. Every second it takes 1 damage.
+G:
+var target entity
+e = event.overlapBegin tag=enemy
+s = var.setEntity:target
+t = event.timer seconds=1
+g = var.getEntity:target
+d = msg.damage amount=1
+e > s
+e.other > s.value
+t > d
+g.value > d.target
+
+### var.setEntity
+S: Stores an entity reference in a variable.
+D: Wire a reference from Find Entity, an overlap event's `other`, Spawn's `spawned` or Nearest With Tag. Unwired, it stores this entity itself.
+P value: The entity to remember.
+N: Entity variables start as none and are not shown in the debugger.
+U: Remember what was spawned
+T: Begin Play spawns a pet and keeps it. Pressing X removes that pet.
+G:
+var pet entity
+b = event.beginPlay
+p = entity.getPosition
+sp = entity.spawn entity=Pet
+s = var.setEntity:pet
+k = event.keyPressed key=KEY_X
+g = var.getEntity:pet
+d = entity.destroyRef
+b > sp > s
+p.value > sp.position
+sp.spawned > s.value
+k > d
+g.value > d.target
+
+### func.entry
+S: Where a function's chain starts.
+D: A function is a chain with a name, on a page of its own. Click `+ Function` above the canvas to add a page; it comes with this node. Whatever is wired after it runs each time a Call Function node names the page.
+D: Use functions for anything done from more than one place, such as losing a life, and to keep a large event graph readable. A function sees the same variables as the event graph.
+N: One Function Start per function page. It cannot be placed on the event graph.
+N: Functions have no inputs or outputs of their own. Pass values through variables.
+N: Double click a tab to rename the function. Right click it to delete the page.
+U: One place for taking a hit
+T: The function `Hurt` flashes the entity and takes one hp. Both damage and touching spikes call it.
+G:
+e = event.damaged
+c1 = func.call function=Hurt
+s = event.overlapBegin tag=spikes
+c2 = func.call function=Hurt
+e > c1
+s > c2
+page Hurt
+f = func.entry
+a = num.add name=hp amount=-1
+r = entity.setTint color="255, 80, 80"
+w = flow.delay seconds=0.15
+n = entity.setTint color="255, 255, 255"
+f > a > r > w > n
+
+### func.call
+S: Runs a function of this Blueprint.
+D: Runs the chain on the named function page from its Function Start to its end, then continues with `then`. A Delay or tween inside the function works as it does on the event graph: `then` does not wait for it.
+P function: The function to run. Click the box to pick from this Blueprint's pages.
+N: A function can call another, but functions that call each other in a circle, with no wait in between, are a compile error. A function that calls itself after a Delay is fine: that is a repeating timer.
+N: A Delay inside a function is one timer, however many places call the function. Calling it again before the wait is over starts the wait again.
+N: Renaming a page renames it on its Call Function nodes. Deleting a page marks them as errors.
+U: Reset from two places
+T: Begin Play and the R key both call `Reset`, which puts the entity at the start marker and refills its hp.
+G:
+b = event.beginPlay
+c1 = func.call function=Reset
+k = event.keyPressed key=KEY_R
+c2 = func.call function=Reset
+b > c1
+k > c2
+page Reset
+f = func.entry
+m = scene.moveToSpawn point=Start
+h = num.set name=hp value=3
+f > m > h
+
+### event.click
+S: Starts a chain when the button this Blueprint is on is clicked.
+D: This event exists only in a Button Blueprint. Select a Button with no script and click New Blueprint in the Inspector: the Blueprint starts with Begin Play and On Click.
+D: A Button Blueprint is not on an entity. Nodes that act on "this entity", nodes that need frame time, Delay, timers and tweens are compile errors there, each with a reason. What it can do: change scenes, game numbers and flags, pause, save, sound, labels, other buttons, and send messages to the scene or to entities found by name.
+N: For a button handled from an entity or scene Blueprint, use Button Clicked instead.
+U: A play button
+T: Clicking the button clears the coins and fades to the first level.
+G:
+kind Button
+c = event.click
+n = game.setNumber name=coins value=0
+f = scene.fadeTo scene=Level1 seconds=0.4
+c > n > f

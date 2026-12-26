@@ -1,0 +1,53 @@
+=== introduction | Introduction | guide
+## What a Blueprint is
+A Blueprint is visual scripting for an entity. You place nodes, wire them together, and the editor compiles the graph into an ordinary C++ script. There is no interpreter in the game, so a Blueprint runs as fast as hand written code.
+## Create your first Blueprint
+- Select an entity in the scene.
+- In the Inspector, under Script, click New Blueprint. It is named after the entity and starts with Begin Play and Tick.
+- Right click the canvas to open the node palette, then pick a category or just type to search.
+- Drag from a pin to another pin to wire them. Right click a pin to unwire it.
+- Click a value box to edit it. Key boxes wait for you to press a key.
+- Press Ctrl+S to save and compile, then F5 to run the game.
+## Three kinds of Blueprint
+| Kind | Made from | For |
+| Entity | New Blueprint on an entity | A player, an enemy, a pickup. |
+| Scene | New Blueprint under Scene Blueprint, with nothing selected | Rules of the level: score, win, pause. |
+| Button | New Blueprint on a Button | What a click does. |
+See Blueprint guides for functions, comment boxes, the debugger and more.
+## To reuse a Blueprint
+Attach the same script name to other entities with Attach Script in the Inspector. Each entity gets its own copy of the variables.
+## Reading a node
+| Part | Meaning |
+| White triangle pins | Execution order. A chain runs from left to right, starting at an event. |
+| Coloured round pins | Values. |
+| Box beside an input | The value used when nothing is wired to it. |
+| Red header | An event, where a chain starts. |
+| Blue header | A node that does something. |
+| Green header | A value. It has no execution pins. |
+| Grey header | Flow control such as Branch or Delay. |
+## Pin colours
+| Colour | Type |
+| White | Execution |
+| Red | True or false |
+| Green | Number |
+| Pink | Text |
+| Yellow | Vector2, an x and y pair |
+| Light blue | Keyboard key |
+| Teal | Colour |
+| Blue | Entity reference |
+## Variables
+Add variables in the Variables panel. Click a variable's type to change it, and type its start value. Get and Set nodes read and write it. Every entity has its own values, and they reset when the scene loads.
+## Canvas controls
+| Action | Input |
+| Pan | Middle drag, or Alt drag |
+| Zoom | Mouse wheel |
+| Frame the whole graph | Home |
+| Remove selection | Delete |
+| Save and compile | Ctrl+S |
+| See the generated C++ | Show C++ button |
+## Collision boxes
+Movement nodes, overlap events and tile touching nodes need a collision box. Select the entity and turn on Collision box in the Inspector. Sensor boxes overlap without blocking. Tags typed there are what On Overlap Begin filters on.
+## Limits worth knowing
+- Variables are not shared between entities.
+- There is no node that creates a new entity. Place the entities in the scene first.
+- A value from an event, such as dt or other, is gone after a Delay.

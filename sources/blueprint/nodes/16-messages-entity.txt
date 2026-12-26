@@ -1,0 +1,253 @@
+### event.message
+S: Starts a chain when another Blueprint sends this one a message.
+D: Messages are how Blueprints talk to each other. Send Message names a target and a message; On Message on the target with the same name runs at once, inside the sender's chain, before the sender's next node.
+D: Leave the name empty to receive every message. The `message` output then tells which one arrived.
+P name: The message to listen for. Empty listens for all of them, except damage.
+P value: The number sent along.
+P sender: The entity that sent it.
+P message: The name that arrived.
+N: `value`, `sender` and `message` can be read only inside this event's chain.
+N: Damage has its own event, On Damaged. An empty name does not receive it.
+N: Two Blueprints that answer each other for ever are stopped after 16 messages deep.
+U: A door that opens when told
+T: A lever sends `open` to the door. The door plays its animation and a sound.
+G:
+e = event.message name=open
+a = anim.play animation=Open
+s = audio.play sound=Door
+e > a > s
+
+### event.damaged
+S: Starts a chain when something applies damage to this entity.
+D: Apply Damage on any Blueprint arrives here. Nothing is taken off by itself: this chain decides what damage means, usually by lowering a number and destroying the entity at zero.
+P amount: How much damage was applied.
+P from: The entity that applied it.
+N: `amount` and `from` can be read only inside this event's chain.
+U: Lose hp, die at zero
+T: Each hit takes the amount off `hp`. At zero or below the entity is destroyed.
+G:
+b = event.beginPlay
+init = num.set name=hp value=3
+e = event.damaged
+neg = math.negate
+add = num.add name=hp
+get = num.get name=hp
+le = math.lessEqual b=0
+br = flow.branch
+d = entity.destroy
+b > init
+e > add > br
+e.amount > neg.a
+neg.value > add.amount
+get.value > le.a
+le.value > br.condition
+br.true > d
+
+### msg.send
+S: Sends a named message, with a number, to another entity.
+D: The target's On Message with that name runs straight away. An entity with no Blueprint, or with no On Message for the name, ignores it. A target that no longer exists is skipped without an error.
+P target: Who receives it. Unwired, the entity sends to itself.
+P name: The message name. Both sides must spell it the same.
+P value: A number sent along, readable on On Message.
+U: Tell what you touched
+T: When the player enters the lever's box, the lever sends `open` to the entity named Door.
+G:
+e = event.overlapBegin tag=player
+f = entity.find entity=Door
+s = msg.send name=open
+e > s
+f.value > s.target
+
+### msg.damage
+S: Applies damage to an entity.
+D: The target's On Damaged event runs with the amount and with this entity as `from`. It is a message with a fixed name, so every enemy, crate and player can share one way of being hurt.
+P target: Who is hurt.
+P amount: How much.
+N: The target loses nothing unless its own Blueprint handles On Damaged.
+U: A bullet that hurts enemies
+T: When the bullet overlaps something tagged `enemy` it applies 1 damage to it and destroys itself.
+G:
+e = event.overlapBegin tag=enemy
+d = msg.damage amount=1
+x = entity.destroy
+e > d > x
+e.other > d.target
+
+### msg.sendToScene
+S: Sends a message to the scene's own Blueprint.
+D: The scene Blueprint is the place for rules of the whole level: score, win and lose, the pause menu. Any entity reaches it with this node; the scene receives it with On Message.
+P name: The message name.
+P value: A number sent along.
+N: With no scene Blueprint attached the message goes nowhere.
+U: A coin reports to the level
+T: The coin tells the scene it was picked up and removes itself. The scene Blueprint counts.
+G:
+e = event.overlapBegin tag=player
+s = msg.sendToScene name=coin value=1
+d = entity.destroy
+e > s > d
+
+### num.get
+S: Reads a named number kept on an entity.
+D: Every entity can carry numbers by name, such as `hp` or `ammo`. Unlike a Blueprint variable, any other Blueprint can read and change them through a reference, which makes them the simple way to share a value.
+P target: Whose number. Unwired, this entity's.
+P name: Name of the number.
+P value: The number. 0 when it was never set or the entity is gone.
+U: Show the player's hp
+T: Every frame the HUD label shows the hp of the entity named Player.
+G:
+t = event.tick
+f = entity.find entity=Player
+n = num.get name=hp
+s = text.setNumber label=HpLabel prefix="HP "
+t > s
+f.value > n.target
+n.value > s.value
+
+### num.set
+S: Stores a named number on an entity.
+D: Creates the number when it does not exist yet. It lives as long as the entity and starts again when the scene restarts.
+P target: Whose number. Unwired, this entity's.
+P name: Name of the number.
+P value: The value to store.
+U: Start with three lives
+T: Begin Play gives the entity 3 hp.
+G:
+b = event.beginPlay
+s = num.set name=hp value=3
+b > s
+
+### num.add
+S: Adds to a named number on an entity.
+D: Reads the number, adds the amount and stores it. A negative amount subtracts.
+P target: Whose number. Unwired, this entity's.
+P name: Name of the number.
+P amount: What to add.
+U: A medkit
+T: Touching the medkit gives the player 1 hp and removes the medkit.
+G:
+e = event.overlapBegin tag=player
+a = num.add name=hp amount=1
+d = entity.destroy
+e > a > d
+e.other > a.target
+
+### entity.setTint
+S: Colours an entity's picture.
+D: The picture is multiplied by the colour: white leaves it as drawn, red keeps only its red, a lower alpha makes it see-through.
+P target: Which entity. Unwired, this one.
+P color: The tint, as `r, g, b` or `r, g, b, a` from 0 to 255.
+U: Flash red when hurt
+T: On damage the entity turns red, and white again after a short wait.
+G:
+e = event.damaged
+r = entity.setTint color="255, 80, 80"
+w = flow.delay seconds=0.15
+n = entity.setTint color="255, 255, 255"
+e > r > w > n
+
+### entity.setVisible
+S: Shows or hides an entity.
+D: Only drawing stops. A hidden entity still moves, collides and runs its Blueprint.
+P target: Which entity. Unwired, this one.
+P visible: False hides it.
+U: Blink after a hit
+T: After damage the entity is hidden for a moment and then shown again.
+G:
+e = event.damaged
+h = entity.setVisible visible=false
+w = flow.delay seconds=0.1
+s = entity.setVisible visible=true
+e > h > w > s
+
+### entity.spawn
+S: Makes a copy of an entity at a position.
+D: Names an entity in the scene and copies it: picture, collision box, tags, Blueprint and all. The copy's Begin Play runs at once. This is how bullets, enemies and pickups appear while the game runs.
+D: Mark the original as Template (only for Spawn) in the Inspector's Gameplay section. A template is not part of the level itself; it exists only to be copied.
+P entity: Scene Manager name of the entity to copy.
+P position: Where the copy appears.
+P spawned: A reference to the copy, to set it up right after.
+N: At most 2048 copies exist at one time. A destroyed copy frees its place.
+N: A name that is not in the scene spawns nothing and prints one warning.
+U: Shoot a bullet
+T: Pressing `fire` spawns a copy of Bullet at the entity's position.
+G:
+e = event.actionPressed action=fire
+p = entity.getPosition
+s = entity.spawn entity=Bullet
+e > s
+p.value > s.position
+
+### entity.forEachTag
+S: Runs a chain once for every entity with a tag.
+D: All passes happen within one frame. The `entity` output is the one being visited. When every entity has been visited, completed runs.
+P tag: The tag to look for.
+P entity: The current entity. Readable only inside body.
+P body: Runs once per entity.
+P completed: Runs after the last pass.
+U: A bomb that hurts every enemy
+T: Pressing B applies 5 damage to each entity tagged `enemy`.
+G:
+e = event.keyPressed key=KEY_B
+f = entity.forEachTag tag=enemy
+d = msg.damage amount=5
+e > f
+f.body > d
+f.entity > d.target
+
+### entity.nearestWithTag
+S: Finds the closest entity with a tag.
+D: Measures from this entity to every live entity with the tag and returns the closest. Check `found` before using the reference.
+P tag: The tag to look for.
+P entity: The closest one.
+P found: False when no entity has the tag.
+P distance: Pixels to it. 0 when none was found.
+U: A turret that aims
+T: Every frame the turret reads the direction to the nearest enemy and prints the distance.
+G:
+t = event.tick
+n = entity.nearestWithTag tag=enemy
+b = flow.branch
+txt = string.fromFloat
+pr = debug.print
+t > b
+n.found > b.condition
+b.true > pr
+n.distance > txt.value
+txt.text > pr.message
+
+### entity.distanceTo
+S: Pixels from this entity to another.
+D: Measured between the two positions. 0 when the target is gone.
+P target: The other entity.
+P value: The distance in pixels.
+U: Wake up when the player is close
+T: The enemy plays its Alert animation while the player is within 200 pixels.
+G:
+t = event.tick
+f = entity.find entity=Player
+d = entity.distanceTo
+l = math.less b=200
+b = flow.branch
+a = anim.play animation=Alert
+t > b
+f.value > d.target
+d.value > l.a
+l.value > b.condition
+b.true > a
+
+### entity.directionTo
+S: The direction from this entity to another.
+D: A Vector2 of length 1 that points at the target. Wire it into a movement node, or into a projectile's direction. Zero when the target is gone.
+P target: The other entity.
+P value: Direction of length 1.
+U: Chase the player
+T: The enemy moves toward the player with Top-Down Movement.
+G:
+t = event.tick
+f = entity.find entity=Player
+d = entity.directionTo
+m = move.topDown maxSpeed=90
+t > m
+f.value > d.target
+d.value > m.direction

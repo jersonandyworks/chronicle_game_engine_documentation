@@ -1,0 +1,125 @@
+### audio.play
+S: Plays a sound.
+D: Sounds are added to the scene and referred to by name. An unknown name warns once and does nothing.
+P sound: Sound name.
+U: Jump sound
+T: Plays when space goes down.
+G:
+e = event.keyPressed key=KEY_SPACE
+a = audio.play sound=jump
+e > a
+
+### audio.stop
+S: Stops a sound.
+D: Cuts off a sound that is playing.
+P sound: Sound name.
+U: Engine off
+T: Releasing W stops the engine loop.
+G:
+a = event.keyPressed key=KEY_W
+p = audio.play sound=engine
+b = event.keyReleased key=KEY_W
+s = audio.stop sound=engine
+a > p
+b > s
+
+### audio.setVolume
+S: Sets the volume of one sound.
+D: 0 is silent, 1 is full.
+P sound: Sound name.
+P volume: 0 to 1.
+U: Quieter music in a cave
+T: Entering lowers the music.
+G:
+e = event.overlapBegin tag=cave
+v = audio.setVolume sound=music volume=0.3
+e > v
+
+### audio.stopAll
+S: Silences every sound.
+D: Useful before a game over jingle.
+U: Game over
+T: Stop everything, then play the jingle.
+G:
+e = event.overlapBegin tag=death
+s = audio.stopAll
+a = audio.play sound=gameover
+e > s > a
+
+### audio.isPlaying
+S: True while a sound is playing.
+D: Use it to avoid restarting a sound that has not finished.
+P sound: Sound name.
+P value: True while playing.
+U: Keep the music going
+T: Every second, start the music again if it has ended.
+G:
+e = event.timer seconds=1
+q = audio.isPlaying sound=music
+n = logic.not
+b = flow.branch
+a = audio.play sound=music
+e > b
+q.value > n.a
+n.value > b.condition
+b.true > a
+
+### button.setLabel
+S: Changes the text of a UI button.
+D: A button also makes a simple HUD label for score and lives.
+P button: Button name.
+P text: New label.
+U: Score display
+T: Shows the score twice a second.
+G:
+var score float 0
+e = event.timer seconds=0.5
+g = var.getFloat:score
+n = string.fromFloat
+j = string.append a="Score "
+l = button.setLabel button=hud
+e > l
+g.value > n.value
+n.text > j.b
+j.text > l.text
+
+### button.setVisible
+S: Shows or hides a button.
+D: Keep menus hidden until needed.
+P button: Button name.
+P visible: true shows it.
+U: Reveal a retry button
+T: Appears when the player dies.
+G:
+e = event.overlapBegin tag=death
+v = button.setVisible button=retry visible=true
+e > v
+
+### button.setEnabled
+S: Allows or blocks clicking a button.
+D: A disabled button stays visible.
+P button: Button name.
+P enabled: true allows clicks.
+U: Unlock a door button
+T: Enabled once the key is collected.
+G:
+e = event.overlapBegin tag=key
+v = button.setEnabled button=open enabled=true
+e > v
+
+### button.isHovered
+S: True while the mouse is over a button.
+D: Add hover feedback.
+P button: Button name.
+P value: True while hovered.
+U: Hover sound
+T: A tick plays when the mouse rests on the button, at most twice a second.
+G:
+t = event.tick
+h = button.isHovered button=play_button
+b = flow.branch
+c = flow.cooldown seconds=0.5
+a = audio.play sound=tick
+t > b
+h.value > b.condition
+b.true > c > a

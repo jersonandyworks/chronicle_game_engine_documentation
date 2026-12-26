@@ -1,0 +1,156 @@
+### fx.spawn
+S: Plays a one-shot particle effect.
+D: Name one of your effects from the Particle Editor or a built in preset such as Explosion, Sparks, Magic, Confetti or Pickup Sparkle. The effect cleans itself up.
+P effect: Effect name.
+P position: Where to play it.
+N: For an effect that should keep going, use Create Particles or Attach Particles To Me.
+U: Explosion on death
+T: Blow up, then disappear.
+G:
+e = event.overlapBegin tag=bullet
+p = entity.getPosition
+s = fx.spawn effect=Explosion
+d = entity.destroy
+e > s > d
+p.value > s.position
+
+### fx.create
+S: Creates a named emitter that stays in the scene.
+D: The name lets other nodes play, stop or move it. If an emitter with that name exists, it is reused.
+P emitter: New name for this emitter.
+P effect: Effect to use.
+P position: Where to put it.
+U: Campfire
+T: The fire entity starts its own flames.
+G:
+e = event.beginPlay
+p = entity.getPosition
+c = fx.create emitter=campfire effect=Fire
+e > c
+p.value > c.position
+
+### fx.attach
+S: Creates an emitter that follows this entity.
+D: One node for trails, auras and jet flames.
+P effect: Effect to use.
+P emitter: Name for the emitter.
+P behind: Draw it behind the entity.
+N: Emitter names are shared by the whole scene. Give each entity its own name.
+U: Dash trail behind the player
+T: A trail is attached when the level starts.
+G:
+e = event.beginPlay
+a = fx.attach effect="Dash Trail" emitter=playerTrail behind=true
+e > a
+
+### fx.burst
+S: Releases a number of particles at once.
+D: Works on an existing emitter.
+P emitter: Emitter name.
+P count: How many particles.
+U: Burst on a key press
+T: Press K to burst the emitter.
+G:
+e = event.beginPlay
+c = fx.create emitter=impact effect=Sparks
+k = event.keyPressed key=KEY_K
+b = fx.burst emitter=impact count=40
+e > c
+k > b
+
+### fx.play
+S: Restarts an emitter.
+D: Starts it from the beginning, also after Stop Particles.
+P emitter: Emitter name.
+U: Turn the engine on
+T: Holding W starts the jet, releasing stops it.
+G:
+a = event.keyPressed key=KEY_W
+p = fx.play emitter=jet
+b = event.keyReleased key=KEY_W
+s = fx.stop emitter=jet
+a > p
+b > s
+
+### fx.stop
+S: Stops an emitter and clears its particles.
+D: The effect vanishes this frame. The emitter still exists and can be played again.
+P emitter: Emitter name.
+U: Put out the fire
+T: Water puts the campfire out.
+G:
+e = event.overlapBegin tag=water
+s = fx.stop emitter=campfire
+e > s
+
+### fx.setPosition
+S: Moves an emitter.
+D: A following emitter returns to its target, so use it on free emitters.
+P emitter: Emitter name.
+P position: New position.
+U: Sparkles on the cursor
+T: The emitter trails the mouse.
+G:
+b = event.beginPlay
+c = fx.create emitter=cursor effect=Magic
+t = event.tick
+m = input.mousePosition
+s = fx.setPosition emitter=cursor
+b > c
+t > s
+m.world > s.position
+
+### fx.followSelf
+S: Makes an existing emitter follow this entity.
+D: Also shows an emitter again after Stop Follow hid it.
+P emitter: Emitter name.
+P behindEntity: Draw it behind the entity.
+P offset: Position relative to the entity, for example 0, 24 for the feet.
+U: Smoke from the feet
+T: Create the emitter, then attach it below the entity.
+G:
+e = event.beginPlay
+c = fx.create emitter=smoke effect=Smoke
+f = fx.followSelf emitter=smoke behindEntity=true offset="0, 24"
+e > c > f
+
+### fx.setFollowOffset
+S: Changes where a following emitter sits.
+D: From Tick it tracks a changing value, such as the facing direction.
+P emitter: Emitter name.
+P offset: New offset from the entity.
+U: Flame on the back side
+T: The exhaust swaps sides with A and D.
+G:
+a = event.keyPressed key=KEY_A
+l = fx.setFollowOffset emitter=exhaust offset="20, 0"
+d = event.keyPressed key=KEY_D
+r = fx.setFollowOffset emitter=exhaust offset="-20, 0"
+a > l
+d > r
+
+### fx.stopFollow
+S: Detaches an emitter from its entity.
+D: It stays where it is and keeps emitting. With hide on, it also stops and disappears.
+P emitter: Emitter name.
+P hide: Also stop and clear it.
+U: End a shield aura
+T: Five seconds after the power up, the aura is hidden.
+G:
+e = event.overlapBegin tag=shield
+a = fx.attach effect=Magic emitter=aura
+w = flow.delay seconds=5
+s = fx.stopFollow emitter=aura hide=true
+e > a > w > s
+
+### fx.remove
+S: Deletes an emitter for good.
+D: After this the name no longer exists. Create it again to use it.
+P emitter: Emitter name.
+U: Clean up a finished effect
+T: The boss aura is removed when the boss is beaten.
+G:
+e = event.overlapBegin tag=finisher
+r = fx.remove emitter=bossAura
+d = entity.destroy
+e > r > d

@@ -1,0 +1,664 @@
+### list.addFloat
+S: Adds one number to the end of a list.
+D: The list grows by one. Use a list for scores, prices, damage rolls.
+D: A list is a variable with its `list` chip turned on in the Variables panel. Its start value is written with commas, as `a, b, c`.
+P value: The number to add.
+U: Remember each one
+T: Pressing G adds a number to `scores`.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+a = list.addFloat:scores value=5
+e > a
+
+### list.removeAtFloat
+S: Removes the number at a position from a list.
+D: Positions count from 0: the first item is 0, the second 1. The items after it move up one place.
+P index: Position of the item to remove, from 0.
+N: A position outside the list removes nothing and prints one warning.
+U: Take the first one off
+T: Pressing G removes the first item of `scores`.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+r = list.removeAtFloat:scores index=0
+e > r
+
+### list.removeValueFloat
+S: Removes a number from a list by its value.
+D: Finds the first item equal to the value and removes it. When the list does not hold it, nothing happens.
+P value: The number to remove.
+U: Use one up
+T: Pressing G removes that number from `scores`, if it is there.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+r = list.removeValueFloat:scores value=5
+e > r
+
+### list.clearFloat
+S: Empties a list.
+D: Every item is removed and the length becomes 0.
+U: Start over
+T: Pressing G empties `scores`.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+c = list.clearFloat:scores
+e > c
+
+### list.setFloat
+S: Replaces the number at a position in a list.
+D: The list keeps its length; only that one item changes.
+P index: Position of the item to replace, from 0.
+P value: The new number.
+N: A position outside the list changes nothing and prints one warning. To make the list longer use Add To List.
+U: Change the first one
+T: Pressing G replaces the first item of `scores`.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+s = list.setFloat:scores index=0 value=5
+e > s
+
+### list.lengthFloat
+S: How many items a list holds.
+D: 0 for an empty list. The last item is at position length minus 1.
+P value: The number of items.
+U: Print the count
+T: Pressing G prints how many items `scores` holds.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+n = list.lengthFloat:scores
+txt = string.fromFloat
+pr = debug.print
+e > pr
+n.value > txt.value
+txt.text > pr.message
+
+### list.getFloat
+S: Reads the number at a position in a list.
+D: Positions count from 0. Decimals of the position are dropped.
+P index: Position of the item, from 0.
+P value: The number there.
+N: A position outside the list gives 0 and prints one warning. Check List Length first when unsure.
+U: Use the first one
+T: Pressing G reads the first item of `scores` and prints it.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+g = list.getFloat:scores index=0
+txt = string.fromFloat
+out = debug.print
+e > out
+g.value > txt.value
+txt.text > out.message
+
+### list.containsFloat
+S: True when a list holds a number.
+D: Looks through the list for an item equal to the value.
+P value: The number to look for.
+P found: True when the list holds it.
+U: Check before acting
+T: Pressing G prints a line when `scores` holds that number.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+c = list.containsFloat:scores value=5
+b = flow.branch
+pr = debug.print message="It is in the list"
+e > b
+c.found > b.condition
+b.true > pr
+
+### list.findFloat
+S: The position of a number in a list.
+D: Gives the position of the first item equal to the value.
+P value: The number to look for.
+P index: Its position, from 0. -1 when the list does not hold it.
+U: Print where it is
+T: Pressing G prints the position of that number in `scores`, or -1.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+f = list.findFloat:scores value=5
+txt = string.fromFloat
+pr = debug.print
+e > pr
+f.index > txt.value
+txt.text > pr.message
+
+### list.randomFloat
+S: Picks a number from a list by chance.
+D: Every item has the same chance. Each read of the pin picks again, so store the result in a variable when two nodes must see the same pick.
+P value: The picked number. An empty list gives 0.
+U: Pick one at random
+T: Pressing G takes a random item of `scores` and prints it.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+r = list.randomFloat:scores
+txt = string.fromFloat
+out = debug.print
+e > out
+r.value > txt.value
+txt.text > out.message
+
+### list.forEachFloat
+S: Runs a chain once for every number in a list.
+D: Walks the list from the first item to the last, all within one frame. When the loop is done, completed runs.
+P item: The current number. Readable only inside body.
+P index: Its position, from 0. Readable only inside body.
+P body: Runs once per item.
+P completed: Runs after the last pass.
+N: A Delay inside the body does not wait between passes.
+N: Items added inside the body are not visited in the same loop.
+U: Do something with each one
+T: Pressing G goes through `scores` and prints each item.
+G:
+var scores float[] "10, 20, 30"
+e = event.keyPressed key=KEY_G
+f = list.forEachFloat:scores
+txt = string.fromFloat
+out = debug.print
+e > f
+f.body > out
+f.item > txt.value
+txt.text > out.message
+
+### list.addString
+S: Adds one text to the end of a list.
+D: The list grows by one. Use a list for an inventory, dialogue lines, level names.
+D: A list is a variable with its `list` chip turned on in the Variables panel. Its start value is written with commas, as `a, b, c`.
+P value: The text to add.
+U: Remember each one
+T: Pressing G adds a text to `items`.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+a = list.addString:items value=potion
+e > a
+
+### list.removeAtString
+S: Removes the text at a position from a list.
+D: Positions count from 0: the first item is 0, the second 1. The items after it move up one place.
+P index: Position of the item to remove, from 0.
+N: A position outside the list removes nothing and prints one warning.
+U: Take the first one off
+T: Pressing G removes the first item of `items`.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+r = list.removeAtString:items index=0
+e > r
+
+### list.removeValueString
+S: Removes a text from a list by its value.
+D: Finds the first item equal to the value and removes it. When the list does not hold it, nothing happens.
+P value: The text to remove.
+U: Use one up
+T: Pressing G removes that text from `items`, if it is there.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+r = list.removeValueString:items value=potion
+e > r
+
+### list.clearString
+S: Empties a list.
+D: Every item is removed and the length becomes 0.
+U: Start over
+T: Pressing G empties `items`.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+c = list.clearString:items
+e > c
+
+### list.setString
+S: Replaces the text at a position in a list.
+D: The list keeps its length; only that one item changes.
+P index: Position of the item to replace, from 0.
+P value: The new text.
+N: A position outside the list changes nothing and prints one warning. To make the list longer use Add To List.
+U: Change the first one
+T: Pressing G replaces the first item of `items`.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+s = list.setString:items index=0 value=potion
+e > s
+
+### list.lengthString
+S: How many items a list holds.
+D: 0 for an empty list. The last item is at position length minus 1.
+P value: The number of items.
+U: Print the count
+T: Pressing G prints how many items `items` holds.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+n = list.lengthString:items
+txt = string.fromFloat
+pr = debug.print
+e > pr
+n.value > txt.value
+txt.text > pr.message
+
+### list.getString
+S: Reads the text at a position in a list.
+D: Positions count from 0. Decimals of the position are dropped.
+P index: Position of the item, from 0.
+P value: The text there.
+N: A position outside the list gives an empty text and prints one warning. Check List Length first when unsure.
+U: Use the first one
+T: Pressing G reads the first item of `items` and prints it.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+g = list.getString:items index=0
+out = debug.print
+e > out
+g.value > out.message
+
+### list.containsString
+S: True when a list holds a text.
+D: Looks through the list for an item equal to the value.
+P value: The text to look for.
+P found: True when the list holds it.
+U: Check before acting
+T: Pressing G prints a line when `items` holds that text.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+c = list.containsString:items value=potion
+b = flow.branch
+pr = debug.print message="It is in the list"
+e > b
+c.found > b.condition
+b.true > pr
+
+### list.findString
+S: The position of a text in a list.
+D: Gives the position of the first item equal to the value.
+P value: The text to look for.
+P index: Its position, from 0. -1 when the list does not hold it.
+U: Print where it is
+T: Pressing G prints the position of that text in `items`, or -1.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+f = list.findString:items value=potion
+txt = string.fromFloat
+pr = debug.print
+e > pr
+f.index > txt.value
+txt.text > pr.message
+
+### list.randomString
+S: Picks a text from a list by chance.
+D: Every item has the same chance. Each read of the pin picks again, so store the result in a variable when two nodes must see the same pick.
+P value: The picked text. An empty list gives an empty text.
+U: Pick one at random
+T: Pressing G takes a random item of `items` and prints it.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+r = list.randomString:items
+out = debug.print
+e > out
+r.value > out.message
+
+### list.forEachString
+S: Runs a chain once for every text in a list.
+D: Walks the list from the first item to the last, all within one frame. When the loop is done, completed runs.
+P item: The current text. Readable only inside body.
+P index: Its position, from 0. Readable only inside body.
+P body: Runs once per item.
+P completed: Runs after the last pass.
+N: A Delay inside the body does not wait between passes.
+N: Items added inside the body are not visited in the same loop.
+U: Do something with each one
+T: Pressing G goes through `items` and prints each item.
+G:
+var items string[] "sword, key"
+e = event.keyPressed key=KEY_G
+f = list.forEachString:items
+out = debug.print
+e > f
+f.body > out
+f.item > out.message
+
+### list.addVec2
+S: Adds one position to the end of a list.
+D: The list grows by one. Use a list for patrol points, spawn places, a trail.
+D: A list is a variable with its `list` chip turned on in the Variables panel. Its start value is written with commas and semicolons, as `x, y; x, y`.
+P value: The position to add.
+U: Remember each one
+T: Pressing G adds a position to `waypoints`.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+a = list.addVec2:waypoints value="200, 50"
+e > a
+
+### list.removeAtVec2
+S: Removes the position at a position from a list.
+D: Positions count from 0: the first item is 0, the second 1. The items after it move up one place.
+P index: Position of the item to remove, from 0.
+N: A position outside the list removes nothing and prints one warning.
+U: Take the first one off
+T: Pressing G removes the first item of `waypoints`.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+r = list.removeAtVec2:waypoints index=0
+e > r
+
+### list.removeValueVec2
+S: Removes a position from a list by its value.
+D: Finds the first item equal to the value and removes it. When the list does not hold it, nothing happens.
+P value: The position to remove.
+U: Use one up
+T: Pressing G removes that position from `waypoints`, if it is there.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+r = list.removeValueVec2:waypoints value="200, 50"
+e > r
+
+### list.clearVec2
+S: Empties a list.
+D: Every item is removed and the length becomes 0.
+U: Start over
+T: Pressing G empties `waypoints`.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+c = list.clearVec2:waypoints
+e > c
+
+### list.setVec2
+S: Replaces the position at a position in a list.
+D: The list keeps its length; only that one item changes.
+P index: Position of the item to replace, from 0.
+P value: The new position.
+N: A position outside the list changes nothing and prints one warning. To make the list longer use Add To List.
+U: Change the first one
+T: Pressing G replaces the first item of `waypoints`.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+s = list.setVec2:waypoints index=0 value="200, 50"
+e > s
+
+### list.lengthVec2
+S: How many items a list holds.
+D: 0 for an empty list. The last item is at position length minus 1.
+P value: The number of items.
+U: Print the count
+T: Pressing G prints how many items `waypoints` holds.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+n = list.lengthVec2:waypoints
+txt = string.fromFloat
+pr = debug.print
+e > pr
+n.value > txt.value
+txt.text > pr.message
+
+### list.getVec2
+S: Reads the position at a position in a list.
+D: Positions count from 0. Decimals of the position are dropped.
+P index: Position of the item, from 0.
+P value: The position there.
+N: A position outside the list gives 0, 0 and prints one warning. Check List Length first when unsure.
+U: Use the first one
+T: Pressing G reads the first item of `waypoints` and moves the entity there.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+g = list.getVec2:waypoints index=0
+out = entity.setPosition
+e > out
+g.value > out.position
+
+### list.containsVec2
+S: True when a list holds a position.
+D: Looks through the list for an item equal to the value.
+P value: The position to look for.
+P found: True when the list holds it.
+U: Check before acting
+T: Pressing G prints a line when `waypoints` holds that position.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+c = list.containsVec2:waypoints value="200, 50"
+b = flow.branch
+pr = debug.print message="It is in the list"
+e > b
+c.found > b.condition
+b.true > pr
+
+### list.findVec2
+S: The position of a position in a list.
+D: Gives the position of the first item equal to the value.
+P value: The position to look for.
+P index: Its position, from 0. -1 when the list does not hold it.
+U: Print where it is
+T: Pressing G prints the position of that position in `waypoints`, or -1.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+f = list.findVec2:waypoints value="200, 50"
+txt = string.fromFloat
+pr = debug.print
+e > pr
+f.index > txt.value
+txt.text > pr.message
+
+### list.randomVec2
+S: Picks a position from a list by chance.
+D: Every item has the same chance. Each read of the pin picks again, so store the result in a variable when two nodes must see the same pick.
+P value: The picked position. An empty list gives 0, 0.
+U: Pick one at random
+T: Pressing G takes a random item of `waypoints` and moves the entity there.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+r = list.randomVec2:waypoints
+out = entity.setPosition
+e > out
+r.value > out.position
+
+### list.forEachVec2
+S: Runs a chain once for every position in a list.
+D: Walks the list from the first item to the last, all within one frame. When the loop is done, completed runs.
+P item: The current position. Readable only inside body.
+P index: Its position, from 0. Readable only inside body.
+P body: Runs once per item.
+P completed: Runs after the last pass.
+N: A Delay inside the body does not wait between passes.
+N: Items added inside the body are not visited in the same loop.
+U: Do something with each one
+T: Pressing G goes through `waypoints` and moves the enteach itemy there.
+G:
+var waypoints vec2[] "100, 100; 300, 100; 300, 300"
+e = event.keyPressed key=KEY_G
+f = list.forEachVec2:waypoints
+out = entity.setPosition
+e > f
+f.body > out
+f.item > out.position
+
+### list.addEntity
+S: Adds one entity to the end of a list.
+D: The list grows by one. Use a list for the enemies in range, the coins collected, the targets of a tower.
+D: A list is a variable with its `list` chip turned on in the Variables panel. An entity list starts empty.
+P value: The entity to add.
+N: Entities that were destroyed drop out of the list by themselves.
+U: Remember who is in range
+T: Each enemy that enters the box is added to `enemies`.
+G:
+var enemies entity[]
+e = event.overlapBegin tag=enemy
+a = list.addEntity:enemies
+e > a
+e.other > a.value
+
+### list.removeAtEntity
+S: Removes the entity at a position from a list.
+D: Positions count from 0: the first item is 0, the second 1. The items after it move up one place.
+P index: Position of the item to remove, from 0.
+N: A position outside the list removes nothing and prints one warning.
+U: Take the first one off
+T: Pressing G removes the first item of `enemies`.
+G:
+var enemies entity[]
+e = event.keyPressed key=KEY_G
+r = list.removeAtEntity:enemies index=0
+e > r
+
+### list.removeValueEntity
+S: Removes a entity from a list by its value.
+D: Finds the first item equal to the value and removes it. When the list does not hold it, nothing happens.
+P value: The entity to remove.
+U: Forget who left
+T: An enemy that leaves the box is taken out of `enemies`.
+G:
+var enemies entity[]
+e = event.overlapEnd tag=enemy
+r = list.removeValueEntity:enemies
+e > r
+e.other > r.value
+
+### list.clearEntity
+S: Empties a list.
+D: Every item is removed and the length becomes 0.
+U: Start over
+T: Pressing G empties `enemies`.
+G:
+var enemies entity[]
+e = event.keyPressed key=KEY_G
+c = list.clearEntity:enemies
+e > c
+
+### list.setEntity
+S: Replaces the entity at a position in a list.
+D: The list keeps its length; only that one item changes.
+P index: Position of the item to replace, from 0.
+P value: The new entity.
+N: A position outside the list changes nothing and prints one warning. To make the list longer use Add To List.
+U: Change the first one
+T: The enemy that enters becomes the first item of `enemies`.
+G:
+var enemies entity[]
+e = event.overlapBegin tag=enemy
+s = list.setEntity:enemies index=0
+e > s
+e.other > s.value
+
+### list.lengthEntity
+S: How many items a list holds.
+D: 0 for an empty list. The last item is at position length minus 1.
+D: Destroyed entities are not counted.
+P value: The number of items.
+U: Print the count
+T: Pressing G prints how many items `enemies` holds.
+G:
+var enemies entity[]
+e = event.keyPressed key=KEY_G
+n = list.lengthEntity:enemies
+txt = string.fromFloat
+pr = debug.print
+e > pr
+n.value > txt.value
+txt.text > pr.message
+
+### list.getEntity
+S: Reads the entity at a position in a list.
+D: Positions count from 0. Decimals of the position are dropped.
+P index: Position of the item, from 0.
+P value: The entity there.
+N: A position outside the list gives none and prints one warning. Check List Length first when unsure.
+U: Use the first one
+T: Pressing G reads the first item of `enemies` and applies 1 damage to it.
+G:
+var enemies entity[]
+e = event.keyPressed key=KEY_G
+g = list.getEntity:enemies index=0
+out = msg.damage amount=1
+e > out
+g.value > out.target
+
+### list.containsEntity
+S: True when a list holds a entity.
+D: Looks through the list for an item equal to the value.
+P value: The entity to look for.
+P found: True when the list holds it.
+U: Check before acting
+T: When an enemy enters, the graph prints a line if it is already in `enemies`.
+G:
+var enemies entity[]
+e = event.overlapBegin tag=enemy
+c = list.containsEntity:enemies
+b = flow.branch
+pr = debug.print message="It is in the list"
+e > b
+c.found > b.condition
+b.true > pr
+e.other > c.value
+
+### list.findEntity
+S: The position of a entity in a list.
+D: Gives the position of the first item equal to the value.
+P value: The entity to look for.
+P index: Its position, from 0. -1 when the list does not hold it.
+U: Print where it is
+T: When an enemy enters, its position in `enemies` is printed, or -1.
+G:
+var enemies entity[]
+e = event.overlapBegin tag=enemy
+f = list.findEntity:enemies
+txt = string.fromFloat
+pr = debug.print
+e > pr
+f.index > txt.value
+txt.text > pr.message
+e.other > f.value
+
+### list.randomEntity
+S: Picks a entity from a list by chance.
+D: Every item has the same chance. Each read of the pin picks again, so store the result in a variable when two nodes must see the same pick.
+P value: The picked entity. An empty list gives none.
+U: Pick one at random
+T: Pressing G takes a random item of `enemies` and applies 1 damage to it.
+G:
+var enemies entity[]
+e = event.keyPressed key=KEY_G
+r = list.randomEntity:enemies
+out = msg.damage amount=1
+e > out
+r.value > out.target
+
+### list.forEachEntity
+S: Runs a chain once for every entity in a list.
+D: Walks the list from the first item to the last, all within one frame. When the loop is done, completed runs.
+P item: The current entity. Readable only inside body.
+P index: Its position, from 0. Readable only inside body.
+P body: Runs once per item.
+P completed: Runs after the last pass.
+N: A Delay inside the body does not wait between passes.
+N: The loop walks a copy of the live entities, so the body may destroy them or change the list.
+U: Do something with each one
+T: Pressing G goes through `enemies` and applies 1 damage to each item.
+G:
+var enemies entity[]
+e = event.keyPressed key=KEY_G
+f = list.forEachEntity:enemies
+out = msg.damage amount=1
+e > f
+f.body > out
+f.item > out.target

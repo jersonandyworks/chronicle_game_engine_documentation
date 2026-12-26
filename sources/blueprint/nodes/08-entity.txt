@@ -1,0 +1,393 @@
+### entity.getPosition
+S: Where this entity is.
+D: World coordinates of the entity's pivot. y grows downward.
+P value: The position.
+U: Effect at your own feet
+T: Pressing J leaves a puff where the entity stands.
+G:
+e = event.keyPressed key=KEY_J
+p = entity.getPosition
+s = fx.spawn effect="Footstep Puff"
+e > s
+p.value > s.position
+
+### entity.setPosition
+S: Moves this entity to a point immediately.
+D: A teleport. It does not check collision, so use a movement node for walking.
+P position: Where to put it.
+U: Teleport pad
+T: Stepping on a pad sends you across the level.
+G:
+e = event.overlapBegin tag=teleport
+s = entity.setPosition position="640, 200"
+fx = fx.spawn effect=Magic position="640, 200"
+e > s > fx
+
+### entity.getRotation
+S: The entity's rotation in degrees.
+D: 0 is the authored upright pose, positive values turn clockwise.
+P value: Degrees.
+U: Accumulate a spin
+T: A saw blade turns 360 degrees per second.
+G:
+t = event.tick
+r = entity.getRotation
+m = math.multiply a=360
+a = math.add
+s = entity.setRotation
+t > s
+r.value > a.a
+t.dt > m.b
+m.value > a.b
+a.value > s.degrees
+
+### entity.setRotation
+S: Sets the rotation in degrees.
+D: Replaces the rotation, it does not add to it.
+P degrees: New angle.
+U: Tip over on lava
+T: Touching lava lays the sprite on its side.
+G:
+e = event.overlapBegin tag=lava
+s = entity.setRotation degrees=90
+e > s
+
+### entity.destroy
+S: Removes this entity from the scene.
+D: It disappears and its collision box stops counting at once. The rest of the current chain still runs.
+N: To remove something else use Destroy (Reference) or Destroy Entity.
+U: A pickup that removes itself
+T: Placed on the coin's own Blueprint: when the player touches it, it sparkles and goes.
+G:
+e = event.overlapBegin tag=player
+p = entity.getPosition
+s = fx.spawn effect="Pickup Sparkle"
+d = entity.destroy
+e > s > d
+p.value > s.position
+
+### entity.moveBy
+S: Adds an offset to the position.
+D: Relative movement, without collision. Multiply by dt when used on Tick.
+P delta: How far to move this time.
+U: Floating platform marker
+T: Move 30 pixels up per second while Q is held.
+G:
+e = event.keyDown key=KEY_Q
+m = math.multiply a=-30
+v = vec.make
+mv = entity.moveBy
+e > mv
+e.dt > m.b
+m.value > v.y
+v.value > mv.delta
+
+### entity.setFlip
+S: Mirrors the sprite horizontally or vertically.
+D: Only the drawing is mirrored. The collision box stays the same.
+P flipX: Mirror left to right.
+P flipY: Mirror top to bottom.
+U: Face the way you walk
+T: Walking left mirrors the sprite, walking right restores it.
+G:
+t = event.tick
+v = body.getVelocity
+br = vec.break
+c = math.less b=-1
+b = flow.branch
+l = entity.setFlip flipX=true
+c2 = math.greater b=1
+b2 = flow.branch
+r = entity.setFlip flipX=false
+t > b
+v.value > br.v
+br.x > c.a
+c.value > b.condition
+b.true > l
+b.false > b2
+br.x > c2.a
+c2.value > b2.condition
+b2.true > r
+
+### entity.moveInertia
+S: Movement with acceleration and friction in one node, without collision.
+D: Speed builds up toward direction times maxSpeed and bleeds off when you let go. Pushing against the motion brakes harder. The node remembers its own velocity.
+P direction: Where to go. Longer than 1 is treated as 1.
+P maxSpeed: Top speed in pixels per second.
+P acceleration: Speed gained per second.
+P friction: Speed lost per second with no input.
+P velocity: The current velocity of this node.
+N: It moves through walls. For collision use Top-Down Movement.
+U: A floaty spaceship
+T: WASD with a long, slippery glide.
+G:
+t = event.tick
+ax = input.axis
+mv = entity.moveInertia maxSpeed=260 acceleration=500 friction=120
+t > mv
+ax.value > mv.direction
+
+### entity.travel
+S: Sends the entity along a road at a set speed.
+D: Draw a road in the scene and give it a name. The entity jumps to the road's start and follows it, turning into the curves.
+P road: Name of the road.
+P speed: Pixels per second. 0 means you move it by hand with Step Along Road.
+P faceOffset: Correction for the art: 0 when drawn facing right, 90 when drawn facing up.
+N: Running it again restarts the journey, so call it once, not on Tick.
+U: An enemy on patrol
+T: The enemy walks the path back and forth.
+G:
+e = event.beginPlay
+tr = entity.travel road=path speed=80
+o = entity.travelOptions pingPong=true
+e > tr > o
+
+### entity.travelOptions
+S: Looping, ping pong, facing and lap count for road travel.
+D: Applies to the current journey and later ones. If both loop and pingPong are on, pingPong wins.
+P loop: Restart from the beginning at the end.
+P pingPong: Turn round at each end.
+P facePath: Rotate to face the direction of travel.
+P laps: Stop after this many laps. 0 means never.
+U: Two laps and stop
+T: A cart circles the track twice, keeping its upright art.
+G:
+e = event.beginPlay
+tr = entity.travel road=track speed=140
+o = entity.travelOptions loop=true facePath=false laps=2
+e > tr > o
+
+### entity.travelStep
+S: Walks the road by a distance you choose.
+D: Positive goes toward the end, negative back toward the start. It stops at either end. Start the journey with Travel On Road at speed 0 first.
+P distance: Pixels to move this time.
+U: Drive a lift with the keyboard
+T: Holding W moves the lift along its road at 90 pixels per second.
+G:
+e = event.beginPlay
+tr = entity.travel road=lift speed=0
+k = event.keyDown key=KEY_W
+m = math.multiply a=90
+st = entity.travelStep
+e > tr
+k > st
+k.dt > m.b
+m.value > st.distance
+
+### entity.travelLaps
+S: How many laps this journey has finished.
+D: A lap is one pass when looping, or out and back when ping ponging.
+P value: Completed laps.
+U: Show the lap counter
+T: The HUD shows the lap count once a second.
+G:
+e = event.timer seconds=1
+n = entity.travelLaps
+t = string.fromFloat
+j = string.append a="Lap "
+l = button.setLabel button=hud
+e > l
+n.value > t.value
+t.text > j.b
+j.text > l.text
+
+### entity.stopTravel
+S: Ends the road journey where the entity is.
+D: The entity stays in place and no longer follows the road.
+U: Stop when the player blocks the way
+T: Touching the guard halts it.
+G:
+b = event.beginPlay
+tr = entity.travel road=path speed=60
+e = event.overlapBegin tag=player
+s = entity.stopTravel
+b > tr
+e > s
+
+### entity.travelArrived
+S: True once the road journey has finished.
+D: Becomes true at the end of a one way trip or after the last lap.
+P value: True when finished.
+U: Reached the goal
+T: When an enemy finishes the path it is removed.
+G:
+t = event.tick
+a = entity.travelArrived
+b = flow.branch
+d = entity.destroy
+t > b
+a.value > b.condition
+b.true > d
+
+### entity.isAlive
+S: True while the named entity exists.
+D: Looks the entity up by its Scene Manager name. Destroyed or unknown names give false.
+P entity: Entity name.
+P value: True if it is still there.
+U: Level clear when the boss dies
+T: Once a second, if the boss is gone, load the next scene.
+G:
+e = event.timer seconds=1
+a = entity.isAlive entity=boss
+n = logic.not
+b = flow.branch
+go = scene.goTo scene=Win
+e > b
+a.value > n.a
+n.value > b.condition
+b.true > go
+
+### entity.positionOf
+S: Position of a named entity.
+D: Look up another entity by name and read where it is.
+P entity: Entity name.
+P value: Its position.
+U: A turret marker over the target
+T: Pressing T flashes the player's position.
+G:
+e = event.keyPressed key=KEY_T
+p = entity.positionOf entity=player
+s = fx.spawn effect="Hit Flash"
+e > s
+p.value > s.position
+
+### entity.destroyNamed
+S: Removes the named entity.
+D: Destroys another entity by its Scene Manager name. An unknown name does nothing.
+P entity: Entity to remove.
+U: A switch that opens a gate
+T: Stepping on the switch removes the gate.
+G:
+e = event.overlapBegin tag=player
+a = audio.play sound=open
+d = entity.destroyNamed entity=gate
+e > a > d
+
+### entity.self
+S: A reference to this entity.
+D: Entity pins left unwired already mean this entity, so Self is only needed when you want to say it explicitly.
+P value: This entity.
+U: Make yourself dangerous
+T: After waking up, the trap tags itself as a hazard.
+G:
+e = event.beginPlay
+w = flow.delay seconds=2
+s = entity.self
+t = entity.setTag tag=hazard
+e > w > t
+s.value > t.target
+
+### entity.find
+S: A reference to a named entity.
+D: Use the reference with the nodes whose pins are entity typed.
+P entity: Entity name.
+P value: The reference.
+P found: True when the entity exists.
+U: Move a helper to you
+T: Pressing Tab brings the pet next to you, if it exists.
+G:
+e = event.keyPressed key=KEY_TAB
+f = entity.find entity=pet
+b = flow.branch
+p = entity.getPosition
+s = entity.setPositionOfRef
+e > b
+f.found > b.condition
+b.true > s
+f.value > s.target
+p.value > s.position
+
+### entity.isValid
+S: True while a reference still points at a living entity.
+D: A destroyed or missing entity counts as not valid. Nodes given such a reference simply do nothing.
+P target: The reference. Unwired means this entity.
+P value: True if alive.
+U: Only mourn once
+T: If the pet is gone, print a message.
+G:
+e = event.timer seconds=3
+f = entity.find entity=pet
+v = entity.isValid
+n = logic.not
+b = flow.branch
+pr = debug.print message="The pet is gone"
+e > b
+f.value > v.target
+v.value > n.a
+n.value > b.condition
+b.true > pr
+
+### entity.hasTag
+S: True if an entity carries a tag.
+D: Tags are typed in Inspector > Collision, or added with Set Tag.
+P target: Entity to check. Unwired means this one.
+P tag: The tag.
+P value: True if it has it.
+U: React differently by tag
+T: Touching something tagged enemy shakes the camera, anything else is ignored.
+G:
+e = event.overlapBegin
+h = entity.hasTag tag=enemy
+b = flow.branch
+s = camera.shake amplitude=6 seconds=0.2
+e > b
+e.other > h.target
+h.value > b.condition
+b.true > s
+
+### entity.setTag
+S: Adds or removes a tag.
+D: Tags change which overlap events react to the entity. A tag added while two boxes already touch does not start a new overlap.
+P target: Entity to change. Unwired means this one.
+P tag: The tag.
+P on: true adds it, false removes it.
+U: Short invincibility
+T: After a hit the player loses the hurtable tag for two seconds.
+G:
+e = event.overlapBegin tag=enemy
+off = entity.setTag tag=hurtable on=false
+w = flow.delay seconds=2
+on = entity.setTag tag=hurtable on=true
+e > off > w > on
+
+### entity.destroyRef
+S: Removes the referenced entity.
+D: Most often wired to the other output of an overlap event.
+P target: Entity to remove. Unwired removes this entity.
+N: Leaving target unwired destroys yourself. Check the wire.
+U: Collect whatever you touch
+T: Anything tagged gem is removed on contact.
+G:
+e = event.overlapBegin tag=gem
+d = entity.destroyRef
+a = audio.play sound=coin
+e > a > d
+e.other > d.target
+
+### entity.positionOfRef
+S: Position of a referenced entity.
+D: Works with any entity reference. A missing entity reads as 0, 0.
+P target: The entity. Unwired means this one.
+P value: Its position.
+U: Flash where the hit happened
+T: The effect appears on the thing you touched.
+G:
+e = event.overlapBegin tag=enemy
+p = entity.positionOfRef
+s = fx.spawn effect="Hit Flash"
+e > s
+e.other > p.target
+p.value > s.position
+
+### entity.setPositionOfRef
+S: Moves a referenced entity.
+D: Teleports the other entity, without collision checks.
+P target: Entity to move. Unwired means this one.
+P position: Destination.
+U: A portal for enemies
+T: Anything tagged enemy that enters is sent back to the start.
+G:
+e = event.overlapBegin tag=enemy
+s = entity.setPositionOfRef position="64, 320"
+e > s
+e.other > s.target

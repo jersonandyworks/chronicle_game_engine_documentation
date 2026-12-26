@@ -1,0 +1,150 @@
+### move.projectile
+S: Flies this entity in a straight line until it hits something or its time is up.
+D: Run it every frame from Tick. The entity moves along the direction at the given speed. It stops at solid tiles and at solid bodies, reports what it touched, and destroys the entity when the lifetime ends.
+D: Put it on a bullet template and spawn copies with Spawn.
+P direction: Where to fly. The length does not matter.
+P speed: Pixels per second.
+P lifetime: Seconds before the entity is removed.
+P destroyOnWall: Remove the entity when it hits a wall.
+P hit: True on the frame it hit something.
+P other: The entity that was hit, if it was one.
+N: The entity needs a collision box.
+N: To hurt what it flies through, such as enemies with a sensor box, use On Overlap Begin on the bullet as well.
+U: A bullet
+T: The bullet flies right at 500 pixels per second, hurts an enemy it overlaps and removes itself.
+G:
+t = event.tick
+p = move.projectile direction="1, 0" speed=500 lifetime=2
+e = event.overlapBegin tag=enemy
+d = msg.damage amount=1
+x = entity.destroy
+t > p
+e > d > x
+e.other > d.target
+
+### move.climb
+S: Lets a platformer character climb ladders.
+D: Place it before Platformer Movement in the same Tick chain. While the entity is on a ladder tile and `climb` is not zero, it takes hold: gravity is off and it moves up or down at `speed`. Jump lets go with a jump; the floor lets go; walking off the side lets go.
+D: A ladder is any tile whose tileset property `ladder` is set. Paint ladders on the tile map and give the ladder tile that property in the tileset.
+P climb: -1 up, 1 down, 0 neither. Wire an Action Value or an Axis.
+P speed: Climbing speed in pixels per second.
+P property: The tile property that marks a ladder.
+P climbing: True while the entity holds a ladder. Use it to pick the climb animation.
+N: It must run before Platformer Movement each frame, or nothing happens.
+N: At the top of a ladder that ends at a one-way platform the character steps onto the platform; pressing down there climbs back down through it.
+U: A platformer with ladders
+T: Up and down climb, left and right walk, jump jumps.
+G:
+t = event.tick
+c = input.actionValue negative=move_up positive=move_down
+w = input.actionValue
+j = input.isActionHeld action=jump
+l = move.climb
+m = move.platformer
+t > l > m
+c.value > l.climb
+w.value > m.move
+j.value > m.jump
+
+### move.dash
+S: Shoots this entity in a direction for a short time.
+D: For the length of the dash the entity moves at a fixed speed, with collisions, and its Platformer or Top-Down Movement stands aside. `then` continues at once; `finished` runs when the dash ends. The entity ends the dash at rest.
+P direction: Where to dash. The length does not matter. Zero does nothing.
+P speed: Pixels per second during the dash.
+P seconds: How long the dash lasts.
+P finished: Runs when the dash ends.
+P dashing: True while the dash is running.
+N: A dash does not pass through walls or enemies.
+N: A jump pressed during the dash is not remembered.
+N: Put a Cooldown in front to limit how often it can be used.
+U: Dash with a cooldown
+T: Pressing `dash` dashes to the right, at most once a second.
+G:
+e = event.actionPressed action=dash
+c = flow.cooldown seconds=1
+d = move.dash direction="1, 0" speed=600 seconds=0.15
+e > c > d
+
+### ai.patrol
+S: Walks back and forth, turning at walls and ledges.
+D: Run it every frame from Tick. The entity walks in one direction with gravity and turns around when it touches a wall and, if asked, when the ground ends in front of it. That is a complete walking enemy in one node.
+D: With gravity 0 it becomes a straight walker for a top-down room that turns at walls.
+P speed: Walking speed in pixels per second.
+P turnAtWalls: Turn around on touching a wall.
+P turnAtLedges: Turn around where the floor ends.
+P gravity: Fall acceleration. 0 for top-down.
+P direction: 1 while walking right, -1 while walking left. Use it to flip the sprite.
+P onFloor: True while standing on something.
+N: The entity needs a collision box.
+N: It turns at a kerb higher than a step, and on very narrow ground it turns every frame. Place it on the ground, not in the air.
+U: A walking enemy
+T: The slime patrols its platform and faces the way it walks.
+G:
+t = event.tick
+p = ai.patrol speed=60
+l = math.less b=0
+f = entity.setFlip
+t > p > f
+p.direction > l.a
+l.value > f.flipX
+
+### ai.moveToward
+S: Moves this entity straight toward another, with collisions.
+D: Run it every frame from Tick. The entity heads for the target and stops when it is within the stop distance. It collides with walls but does not go around them: for that use Path To.
+P target: Who to go to.
+P speed: Pixels per second.
+P stopDistance: How close is close enough.
+P arrived: True while within the stop distance.
+N: The entity needs a collision box.
+U: A simple chaser
+T: The enemy walks toward the player and stops two tiles away.
+G:
+t = event.tick
+f = entity.find entity=Player
+m = ai.moveToward speed=80 stopDistance=64
+t > m
+f.value > m.target
+
+### ai.canSee
+S: True when nothing solid is between this entity and another, within a range.
+D: Draws a line from this entity to the target and checks the tiles under it. Solid tiles block the view; entities do not.
+P target: Who to look for.
+P range: The farthest it can see, in pixels.
+P visible: True when the target is in range and no solid tile is in the way.
+U: Chase only when seen
+T: The guard moves toward the player while it can see them.
+G:
+t = event.tick
+f = entity.find entity=Player
+s = ai.canSee range=300
+b = flow.branch
+m = ai.moveToward speed=90
+t > b
+f.value > s.target
+s.visible > b.condition
+b.true > m
+f.value > m.target
+
+### ai.pathTo
+S: Finds a way around walls to a position.
+D: Searches the tile map for a route from this entity to the position and gives the direction of the next step. It does not move anything: wire `direction` into Top-Down Movement or Move With Inertia. The route is worked out again every `interval` seconds, so a moving goal is followed.
+P position: Where to go, in world pixels.
+P interval: Seconds between searches. Lower follows a moving goal more closely and costs more.
+P direction: The next step, length 1. Zero when there is no route.
+P found: False when no route exists or the goal is too far away.
+N: Routes go up, down, left and right over tiles that are not solid. It is for top-down games, not for platformers.
+N: It knows tiles only. Solid entities such as crates are not avoided.
+N: An entity larger than one tile can catch on corners.
+N: It arrives within a couple of pixels and then keeps correcting. Stop moving when the distance is small.
+U: An enemy that finds its way
+T: The enemy follows a route to the player through the maze.
+G:
+t = event.tick
+f = entity.find entity=Player
+pos = entity.positionOfRef
+p = ai.pathTo interval=0.4
+m = move.topDown maxSpeed=80
+t > p > m
+f.value > pos.target
+pos.value > p.position
+p.direction > m.direction

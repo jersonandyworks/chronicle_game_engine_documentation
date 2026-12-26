@@ -1,0 +1,222 @@
+### camera.shake
+S: Shakes the screen.
+D: A quick jolt for hits and explosions.
+P amplitude: Strength in pixels.
+P seconds: Duration.
+U: Hit feedback
+T: Taking a hit shakes the screen briefly.
+G:
+e = event.overlapBegin tag=enemy
+s = camera.shake amplitude=8 seconds=0.25
+e > s
+
+### camera.followSelf
+S: The camera follows this entity.
+D: Call once, on Begin Play. The follow style comes from the scene's camera settings.
+U: Follow the player
+T: Set up when the level starts.
+G:
+e = event.beginPlay
+c = camera.followSelf
+e > c
+
+### camera.follow
+S: The camera follows a named entity.
+D: An unknown name logs a message and keeps the current target.
+P entity: Entity to follow.
+U: Look at the boss
+T: Entering the arena shows the boss for two seconds, then returns.
+G:
+e = event.overlapBegin tag=arena
+a = camera.follow entity=boss
+w = flow.delay seconds=2
+b = camera.follow entity=player
+e > a > w > b
+
+### camera.stopFollow
+S: Stops following.
+D: The camera stays where it is.
+U: Lock the screen for a boss fight
+T: Entering the room freezes the view.
+G:
+e = event.overlapBegin tag=bossroom
+s = camera.stopFollow
+e > s
+
+### camera.setZoom
+S: Sets the camera zoom.
+D: 1 is normal, 2 is twice as close. Very small or very large values are limited.
+P zoom: New zoom.
+U: Zoom out with a key
+T: Hold V to see more of the level.
+G:
+a = event.keyPressed key=KEY_V
+z = camera.setZoom zoom=0.6
+b = event.keyReleased key=KEY_V
+r = camera.setZoom zoom=1
+a > z
+b > r
+
+### camera.moveTo
+S: Points the camera at a position.
+D: For fixed shots. While the camera is following something, following wins, so stop following first.
+P position: World point to look at.
+U: Show the exit
+T: Press M to look at the exit door.
+G:
+e = event.keyPressed key=KEY_M
+s = camera.stopFollow
+m = camera.moveTo position="900, 200"
+w = flow.delay seconds=1.5
+f = camera.followSelf
+e > s > m > w > f
+
+### camera.get
+S: Reads camera position and zoom.
+D: Useful for effects that stay relative to the view.
+P position: Where the camera looks.
+P zoom: Current zoom.
+U: Snow that follows the view
+T: Every second, snow spawns around the camera.
+G:
+e = event.timer seconds=1
+c = camera.get
+s = fx.spawn effect=Snow
+e > s
+c.position > s.position
+
+### light.setEnabled
+S: Switches a light on or off.
+D: Lights are placed in the scene and named in the Scene Manager. An unknown name warns once.
+P light: Light name.
+P on: true for on.
+U: Light switch
+T: Touching the switch turns the lamp on.
+G:
+e = event.overlapBegin tag=switch
+s = light.setEnabled light=lamp on=true
+e > s
+
+### light.setIntensity
+S: Sets how bright a light is.
+D: 1 is normal, 0 is dark.
+P light: Light name.
+P intensity: Brightness.
+U: Torch flicker
+T: Ten times a second the torch picks a new brightness.
+G:
+e = event.timer seconds=0.1
+r = math.random min=0.8 max=1.2
+s = light.setIntensity light=torch
+e > s
+r.value > s.intensity
+
+### light.fade
+S: Changes brightness smoothly over time.
+D: Animates from the current brightness to the target.
+P light: Light name.
+P intensity: Target brightness.
+P seconds: How long it takes.
+U: Lamp fades as you leave
+T: Walking away dims the lamp over two seconds.
+G:
+e = event.overlapEnd tag=lampzone
+s = light.fade light=lamp intensity=0 seconds=2
+e > s
+
+### light.setColor
+S: Changes the colour of a light.
+D: Wire a Make Color node or set the values.
+P light: Light name.
+P color: New colour.
+U: Alarm light
+T: Alternates red and white twice a second.
+G:
+e = event.timer seconds=0.5
+f = flow.flipFlop
+red = color.make r=255 g=30 b=30
+white = color.make
+a = light.setColor light=alarm
+b = light.setColor light=alarm
+e > f
+f.a > a
+f.b > b
+red.value > a.color
+white.value > b.color
+
+### light.setRadius
+S: Sets how far a light reaches.
+D: The outer radius in pixels.
+P light: Light name.
+P radius: Reach in pixels.
+U: Lantern that grows with fuel
+T: The radius equals 100 plus the fuel.
+G:
+var fuel float 100
+t = event.tick
+g = var.getFloat:fuel
+a = math.add a=100
+r = light.setRadius light=lantern
+t > r
+g.value > a.b
+a.value > r.radius
+
+### light.setPosition
+S: Moves a light.
+D: Has no lasting effect on a light that is following an entity.
+P light: Light name.
+P position: New position.
+U: Light under the cursor
+T: A flashlight follows the mouse.
+G:
+t = event.tick
+m = input.mousePosition
+s = light.setPosition light=flashlight
+t > s
+m.world > s.position
+
+### light.followSelf
+S: Attaches a light to this entity.
+D: Call once. The light then moves with the entity.
+P light: Light name.
+U: Carry a lantern
+T: Set on Begin Play.
+G:
+e = event.beginPlay
+f = light.followSelf light=lantern
+e > f
+
+### ambient.setDarkness
+S: Sets how dark the scene is.
+D: A percentage: 0 is fully lit, 100 is pitch black. Needs scene lighting.
+P percent: Darkness.
+U: Step into a cave
+T: Entering darkens the scene.
+G:
+e = event.overlapBegin tag=cave
+d = ambient.setDarkness percent=85
+e > d
+
+### ambient.fade
+S: Animates darkness between two levels.
+D: For sunsets, caves and dramatic moments.
+P from: Starting darkness percent.
+P to: Final darkness percent.
+P seconds: Duration.
+U: Nightfall
+T: The level goes dark over twenty seconds.
+G:
+e = event.beginPlay
+f = ambient.fade from=0 to=80 seconds=20
+e > f
+
+### ambient.preset
+S: Loads a ready made atmosphere.
+D: Sets sky, ground and darkness together. Names include Deep Night, Sunset / Golden Hour, Sunny Daylight, Pitch Black / Cave, Cyberpunk / Sci-Fi, Toxic Swamp, Frozen Void and Crystal Cavern.
+P preset: Preset name, spelled as listed.
+U: Change the mood per area
+T: The swamp zone switches the atmosphere.
+G:
+e = event.overlapBegin tag=swamp
+p = ambient.preset preset="Toxic Swamp"
+e > p
